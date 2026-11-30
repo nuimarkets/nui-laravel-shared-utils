@@ -45,6 +45,17 @@ class IntercomService
      */
     public function trackEvent(string $userId, string $event, array $properties = []): bool
     {
+        return $this->trackEventResult($userId, $event, $properties) === IntercomEventResult::Tracked;
+    }
+
+    /**
+     * Track an event for a user and say what happened to it.
+     *
+     * Same request as trackEvent(), but a 404 (no contact matches the user yet) is told apart
+     * from other failures, so a caller can wait for a contact create that is still in flight.
+     */
+    public function trackEventResult(string $userId, string $event, array $properties = []): IntercomEventResult
+    {
         // Guard clause: Check for empty userId or event
         if (empty(trim($userId)) || empty(trim($event))) {
             Log::warning('Intercom trackEvent called with empty userId or event', [
@@ -54,7 +65,7 @@ class IntercomService
                 'service' => $this->serviceName,
             ]);
 
-            return false;
+            return IntercomEventResult::Skipped;
         }
 
         Log::info('Intercom trackEvent called', [
@@ -74,7 +85,7 @@ class IntercomService
                 'config' => $this->config,
             ]);
 
-            return false;
+            return IntercomEventResult::Skipped;
         }
 
         try {
@@ -115,7 +126,7 @@ class IntercomService
                     'response_status' => $response->status(),
                 ]);
 
-                return true;
+                return IntercomEventResult::Tracked;
             } else {
                 $this->logError('Failed to track Intercom event', [
                     'user_id' => $userId,
@@ -126,7 +137,9 @@ class IntercomService
                     'request_payload' => $payload,
                 ]);
 
-                return false;
+                return $response->status() === 404
+                    ? IntercomEventResult::ContactNotFound
+                    : IntercomEventResult::Failed;
             }
         } catch (Exception $e) {
             $this->logError('Intercom event exception', [
@@ -135,7 +148,7 @@ class IntercomService
                 'error' => $e->getMessage(),
             ]);
 
-            return false;
+            return IntercomEventResult::Failed;
         }
     }
 

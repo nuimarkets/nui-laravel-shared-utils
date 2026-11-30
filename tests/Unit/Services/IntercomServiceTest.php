@@ -6,6 +6,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use NuiMarkets\LaravelSharedUtils\Services\IntercomEventResult;
 use NuiMarkets\LaravelSharedUtils\Services\IntercomService;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
 use NuiMarkets\LaravelSharedUtils\Tests\Utils\IntercomTestHelpers;
@@ -157,6 +158,41 @@ class IntercomServiceTest extends TestCase
 
         $this->assertFalse($result);
         Http::assertNothingSent();
+    }
+
+    public function test_track_event_result_tells_a_missing_contact_apart_from_other_failures(): void
+    {
+        Http::fake(['https://api.intercom.io/events' => Http::sequence()
+            ->push([], 202)
+            ->push(['type' => 'error.list', 'errors' => [['code' => 'not_found', 'message' => 'User Not Found']]], 404)
+            ->push([], 409)
+            ->push([], 500),
+        ]);
+
+        $this->assertSame(IntercomEventResult::Tracked, $this->service->trackEventResult('a@example.com', 'logged_in'));
+        $this->assertSame(IntercomEventResult::ContactNotFound, $this->service->trackEventResult('a@example.com', 'logged_in'));
+        $this->assertSame(IntercomEventResult::Failed, $this->service->trackEventResult('a@example.com', 'logged_in'));
+        $this->assertSame(IntercomEventResult::Failed, $this->service->trackEventResult('a@example.com', 'logged_in'));
+        $this->assertSame(IntercomEventResult::Skipped, $this->service->trackEventResult('', 'logged_in'));
+
+        Http::assertSentCount(4);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/contacts'));
+    }
+
+    public function test_track_event_result_skips_when_disabled(): void
+    {
+        $this->setUpIntercomConfigDisabled();
+        Http::fake();
+
+        $this->assertSame(IntercomEventResult::Skipped, (new IntercomService)->trackEventResult('a@example.com', 'logged_in'));
+        Http::assertNothingSent();
+    }
+
+    public function test_track_event_still_returns_false_for_a_missing_contact(): void
+    {
+        Http::fake(['https://api.intercom.io/events' => Http::response([], 404)]);
+
+        $this->assertFalse($this->service->trackEvent('a@example.com', 'logged_in'));
     }
 
     public function test_create_or_update_user_success(): void
