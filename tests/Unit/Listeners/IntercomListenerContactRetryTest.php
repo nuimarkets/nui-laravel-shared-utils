@@ -131,6 +131,20 @@ class IntercomListenerContactRetryTest extends TestCase
         Log::shouldHaveReceived('warning')->with('Intercom event tracking failed', Mockery::type('array'))->once();
     }
 
+    public function test_a_run_on_the_sync_queue_driver_logs_the_404_and_does_not_retry(): void
+    {
+        config(['queue.default' => 'sync']);
+        Event::listen(IntercomEvent::class, IntercomListener::class);
+        Http::fake(['https://api.intercom.io/*' => Http::response([], 404)]);
+        Log::spy();
+
+        event($this->loginEvent());
+
+        $this->assertSame(['/events'], $this->sentPaths());
+        Log::shouldHaveReceived('warning')->with('Intercom event tracking failed', Mockery::type('array'))->once();
+        Log::shouldNotHaveReceived('info', ['Intercom contact not found, retrying the event once', Mockery::any()]);
+    }
+
     public function test_the_retry_delay_comes_from_config(): void
     {
         config(['intercom.contact_retry_delay' => 3]);

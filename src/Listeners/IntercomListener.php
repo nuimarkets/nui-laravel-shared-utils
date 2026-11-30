@@ -4,6 +4,7 @@ namespace NuiMarkets\LaravelSharedUtils\Listeners;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Log;
 use NuiMarkets\LaravelSharedUtils\Events\IntercomEvent;
 use NuiMarkets\LaravelSharedUtils\Services\IntercomEventResult;
@@ -105,14 +106,16 @@ class IntercomListener implements ShouldQueue
     /**
      * Whether a 404 on this event is worth one more try once its contact has been created.
      *
-     * Only a queued first attempt qualifies: a synchronous run has no job to release, and a
-     * second 404 means no create was coming, so retrying again would only loop. Only an
+     * Only a queued first attempt qualifies. A synchronous run cannot be retried: called
+     * directly it has no job, and on the sync queue driver its SyncJob only marks itself
+     * released and never runs again. A second 404 means no create was coming, so retrying
+     * again would only loop. Only an
      * email-keyed event qualifies, because server-side contact syncs key contacts by email;
      * an event keyed by any other id (a uuid) has no create on its way.
      */
     private function canWaitForContact(IntercomEvent $event): bool
     {
-        if ($this->job === null || $this->attempts() > 1) {
+        if ($this->job === null || $this->job instanceof SyncJob || $this->attempts() > 1) {
             return false;
         }
 
