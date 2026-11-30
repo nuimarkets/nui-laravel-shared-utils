@@ -251,7 +251,7 @@ class ManagesAttachmentsTest extends TestCase
     public function test_authorize_refuses_jwt_user_with_blank_org_id()
     {
         $user = new JWTUser('user-1', '', 'buyer');
-        $entity = $this->createTestEntityWithTenant('tenant-123');
+        $entity = $this->createTestEntityWithTenant(null);
         $attachment = (object) ['id' => 1];
 
         $this->expectException(AuthorizationException::class);
