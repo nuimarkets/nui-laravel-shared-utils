@@ -110,7 +110,7 @@ class ProductController extends Controller
 
     public function uploadAttachments(AttachmentUploadRequest $request, string $uuid)
     {
-        $product = Product::where('uuid', $uuid)->firstOrFail();
+        $product = $this->findProductForTenant($request, $uuid);
 
         $attachments = $this->attachmentService->processAttachments(
             $product,
@@ -123,26 +123,36 @@ class ProductController extends Controller
 
     public function listAttachments(Request $request, string $uuid)
     {
-        $product = Product::where('uuid', $uuid)->firstOrFail();
+        $product = $this->findProductForTenant($request, $uuid);
         return $this->listAttachmentsResponse($product);
     }
 
     public function downloadAttachment(Request $request, string $uuid, string $attachmentUuid)
     {
-        $product = Product::where('uuid', $uuid)->firstOrFail();
+        $product = $this->findProductForTenant($request, $uuid);
         $attachment = $product->attachments()->where('uuid', $attachmentUuid)->firstOrFail();
 
-        return $this->downloadAttachmentResponse($attachment, 'product-attachment', $product);
+        return $this->downloadAttachmentResponse($attachment, 'product-attachment', $product, $request->user());
     }
 
     public function deleteAttachment(Request $request, string $uuid, string $attachmentUuid)
     {
-        $product = Product::where('uuid', $uuid)->firstOrFail();
+        $product = $this->findProductForTenant($request, $uuid);
         $attachment = $product->attachments()->where('uuid', $attachmentUuid)->firstOrFail();
 
         $this->attachmentService->deleteAttachment($attachment, $product);
 
         return $this->deleteAttachmentResponse();
+    }
+
+    // Every lookup is scoped to the caller's tenant, so another tenant's
+    // product answers as not found. listAttachmentsResponse checks nothing
+    // itself and relies on this scoping.
+    private function findProductForTenant(Request $request, string $uuid): Product
+    {
+        return Product::where('uuid', $uuid)
+            ->where('tenant_uuid', $request->user()->tenant_uuid)
+            ->firstOrFail();
     }
 }
 ```
