@@ -57,6 +57,18 @@ class ManagesAttachmentsTest extends TestCase
         $this->downloadAttachmentResponse($attachment, 'test-disk', $entity, $user);
     }
 
+    public function test_download_requires_a_parent_entity()
+    {
+        Storage::fake('test-disk');
+        Storage::disk('test-disk')->put('path/file1.jpg', 'contents');
+
+        $attachment = $this->createTestAttachment();
+
+        $this->expectException(\ArgumentCountError::class);
+
+        $this->downloadAttachmentResponse($attachment, 'test-disk');
+    }
+
     public function test_download_refuses_another_tenants_attachment()
     {
         Storage::fake('test-disk');
