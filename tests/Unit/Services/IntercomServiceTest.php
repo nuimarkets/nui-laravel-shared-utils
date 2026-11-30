@@ -179,6 +179,19 @@ class IntercomServiceTest extends TestCase
         Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/contacts'));
     }
 
+    public function test_track_event_result_sends_the_given_occurrence_time_as_created_at(): void
+    {
+        Http::fake(['https://api.intercom.io/events' => Http::response([], 202)]);
+
+        $this->service->trackEventResult('a@example.com', 'logged_in', [], 1700000000);
+        $before = time();
+        $this->service->trackEventResult('a@example.com', 'logged_in');
+
+        $sent = Http::recorded()->map(fn (array $pair) => $pair[0]->data()['created_at'])->all();
+        $this->assertSame(1700000000, $sent[0]);
+        $this->assertGreaterThanOrEqual($before, $sent[1]);
+    }
+
     public function test_track_event_result_skips_when_disabled(): void
     {
         $this->setUpIntercomConfigDisabled();

@@ -53,8 +53,10 @@ class IntercomService
      *
      * Same request as trackEvent(), but a 404 (no contact matches the user yet) is told apart
      * from other failures, so a caller can wait for a contact create that is still in flight.
+     * $createdAt is when the event happened (Unix time); a caller that retries passes the
+     * same value each time. Null sends the current time, as trackEvent() does.
      */
-    public function trackEventResult(string $userId, string $event, array $properties = []): IntercomEventResult
+    public function trackEventResult(string $userId, string $event, array $properties = [], ?int $createdAt = null): IntercomEventResult
     {
         // Guard clause: Check for empty userId or event
         if (empty(trim($userId)) || empty(trim($event))) {
@@ -91,7 +93,7 @@ class IntercomService
         try {
             $eventData = [
                 'event_name' => $this->formatEventName($event),
-                'created_at' => time(),
+                'created_at' => $createdAt ?? time(),
                 'metadata' => array_merge($properties, [
                     'service' => $this->serviceName,
                     'version' => config('app.version', '1.0.0'),

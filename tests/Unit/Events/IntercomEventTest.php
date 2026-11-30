@@ -41,6 +41,32 @@ class IntercomEventTest extends TestCase
         $this->assertEquals('tenant-789', $event->tenantId);
     }
 
+    public function test_event_records_when_it_was_fired_and_keeps_it_through_the_queue(): void
+    {
+        $before = time();
+        $event = new IntercomEvent('user@example.com', 'logged_in');
+
+        $this->assertGreaterThanOrEqual($before, $event->occurredAt);
+        $this->assertLessThanOrEqual(time(), $event->occurredAt);
+        $this->assertSame($event->occurredAt, unserialize(serialize($event))->occurredAt);
+        $this->assertSame(1700000000, (new IntercomEvent('user@example.com', 'logged_in', [], null, 1700000000))->occurredAt);
+    }
+
+    public function test_an_event_queued_before_occurred_at_existed_unserializes_with_null(): void
+    {
+        $payload = serialize(new IntercomEvent('user@example.com', 'logged_in', [], null, 1700000000));
+        // The shape of a payload written by the previous release: no occurredAt property.
+        $old = preg_replace('/s:10:"occurredAt";i:1700000000;/', '', $payload, 1, $removed);
+        $old = preg_replace('/^(O:\d+:"[^"]+":)(\d+)/', '${1}'.'4', $old);
+        $this->assertSame(1, $removed);
+
+        $event = unserialize($old);
+
+        $this->assertInstanceOf(IntercomEvent::class, $event);
+        $this->assertNull($event->occurredAt);
+        $this->assertSame('user@example.com', $event->userId);
+    }
+
     public function test_event_properties_can_be_empty_array(): void
     {
         $event = new IntercomEvent(

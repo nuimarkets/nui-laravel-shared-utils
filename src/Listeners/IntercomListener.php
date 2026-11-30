@@ -51,10 +51,12 @@ class IntercomListener implements ShouldQueue
             ]);
 
             // Track the event
+            // created_at is when the event happened, so a retry does not restamp it.
             $result = $intercomService->trackEventResult(
                 $event->userId,
                 $event->event,
-                $properties
+                $properties,
+                $event->occurredAt
             );
 
             // A user's first event can reach Intercom before their contact does: the service

@@ -55,7 +55,8 @@ class IntercomListenerTest extends TestCase
             ->with(
                 'user-123',
                 'product_viewed',
-                ['product_id' => 'prod-456', 'tenant_id' => 'tenant-789']
+                ['product_id' => 'prod-456', 'tenant_id' => 'tenant-789'],
+                $event->occurredAt
             )
             ->andReturn(IntercomEventResult::Tracked);
 
@@ -111,7 +112,8 @@ class IntercomListenerTest extends TestCase
             ->with(
                 'user-123',
                 'product_viewed',
-                ['product_id' => 'prod-456', 'tenant_id' => 'tenant-789']
+                ['product_id' => 'prod-456', 'tenant_id' => 'tenant-789'],
+                $event->occurredAt
             )
             ->andReturn(IntercomEventResult::Tracked);
 
@@ -149,7 +151,8 @@ class IntercomListenerTest extends TestCase
             ->with(
                 'user-123',
                 'product_viewed',
-                ['product_id' => 'prod-456']
+                ['product_id' => 'prod-456'],
+                $event->occurredAt
             )
             ->andReturn(IntercomEventResult::Tracked);
 

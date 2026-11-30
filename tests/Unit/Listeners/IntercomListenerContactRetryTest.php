@@ -61,6 +61,26 @@ class IntercomListenerContactRetryTest extends TestCase
         $this->assertSame(['/events', '/events'], $this->sentPaths());
     }
 
+    public function test_the_retry_sends_the_time_the_event_happened_not_the_time_of_the_retry(): void
+    {
+        Http::fake([
+            'https://api.intercom.io/events' => Http::sequence()->push([], 404)->push([], 202),
+        ]);
+        // Fired well before either send, as a queued event is.
+        $event = new IntercomEvent(self::EMAIL, 'logged_in', [], null, 1700000000);
+
+        $first = $this->queuedListener(attempts: 1);
+        $first->job->shouldReceive('release')->once()->with(10);
+        $first->handle($event);
+
+        $retry = $this->queuedListener(attempts: 2);
+        $retry->job->shouldNotReceive('release');
+        $retry->handle($event);
+
+        $createdAt = Http::recorded()->map(fn (array $pair) => $pair[0]->data()['created_at'])->all();
+        $this->assertSame([1700000000, 1700000000], $createdAt);
+    }
+
     public function test_a_second_404_is_not_retried_again(): void
     {
         Http::fake(['https://api.intercom.io/*' => Http::response([], 404)]);
