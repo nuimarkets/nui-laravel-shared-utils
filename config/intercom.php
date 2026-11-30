@@ -19,4 +19,7 @@ return [
     'timeout' => env('INTERCOM_TIMEOUT', 10),
     'batch_size' => env('INTERCOM_BATCH_SIZE', 50),
     'event_prefix' => env('INTERCOM_EVENT_PREFIX', 'nui'),
+    // Seconds IntercomListener waits before its one retry of an event that 404ed because the
+    // user's contact did not exist yet (the contact create was still queued behind it).
+    'contact_retry_delay' => (int) env('INTERCOM_CONTACT_RETRY_DELAY', 10),
 ];
