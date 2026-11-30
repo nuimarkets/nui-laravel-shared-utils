@@ -150,12 +150,11 @@ class IntercomService
 
         try {
             $userData = [
+                // No last_request_at: Intercom shows it as the contact's "last seen", which
+                // comes from the person's own messenger sessions. A server-side create (an
+                // invite, a backfill) is not activity by that person, and setting it here would
+                // show a user who has never signed in as seen at the time of the invite.
                 'external_id' => $userId,
-                // last_request_at is a standard Intercom contact field. It must be set at the
-                // top level; Intercom rejects the whole POST /contacts payload with
-                // parameter_invalid ("'last_request_at' is one of our standard attributes") if
-                // it is nested under custom_attributes.
-                'last_request_at' => time(),
                 'custom_attributes' => array_merge($attributes, [
                     'service_last_active' => $this->serviceName,
                 ]),

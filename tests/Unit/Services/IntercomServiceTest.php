@@ -186,12 +186,29 @@ class IntercomServiceTest extends TestCase
                    $data['external_id'] === 'user-123' &&
                    $data['email'] === 'test@example.com' &&
                    $data['name'] === 'Test User' &&
-                   // last_request_at is a reserved standard field: top level, never custom_attributes.
-                   is_int($data['last_request_at']) &&
+                   // A server-side create must not mark the contact as seen.
+                   ! array_key_exists('last_request_at', $data) &&
                    ! isset($data['custom_attributes']['last_request_at']) &&
                    $data['custom_attributes']['custom_field'] === 'custom_value' &&
                    $data['custom_attributes']['service_last_active'] === 'connect-service-test';
         });
+    }
+
+    public function test_create_or_update_user_does_not_mark_the_contact_as_seen(): void
+    {
+        Http::fake([
+            'https://api.intercom.io/*' => Http::response(['type' => 'contact', 'id' => 'contact-123'], 200),
+        ]);
+
+        // The shape of an invite: the server knows the person's email, the person has not signed in.
+        $this->service->createOrUpdateUser('invitee@example.com', ['email' => 'invitee@example.com']);
+
+        Http::assertSentCount(1);
+        $data = Http::recorded()[0][0]->data();
+        $this->assertArrayNotHasKey('last_request_at', $data);
+        $this->assertArrayNotHasKey('last_request_at', $data['custom_attributes']);
+        $this->assertSame('invitee@example.com', $data['external_id']);
+        $this->assertSame('invitee@example.com', $data['email']);
     }
 
     public function test_create_or_update_user_failure(): void
