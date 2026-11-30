@@ -146,12 +146,16 @@ class ProductController extends Controller
     }
 
     // Every lookup is scoped to the caller's tenant, so another tenant's
-    // product answers as not found. listAttachmentsResponse checks nothing
-    // itself and relies on this scoping.
+    // product answers as not found. A caller with no tenant is refused before
+    // the query, since a null tenant would match untenanted rows.
+    // listAttachmentsResponse checks nothing itself and relies on this scoping.
     private function findProductForTenant(Request $request, string $uuid): Product
     {
+        $tenantUuid = $request->user()?->tenant_uuid;
+        abort_if(blank($tenantUuid), 403);
+
         return Product::where('uuid', $uuid)
-            ->where('tenant_uuid', $request->user()->tenant_uuid)
+            ->where('tenant_uuid', $tenantUuid)
             ->firstOrFail();
     }
 }
