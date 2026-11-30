@@ -35,22 +35,55 @@ class ManagesAttachmentsTest extends TestCase
 
         $attachment = $this->createTestAttachment();
         $attachment->bucket_path = 'nonexistent/file.jpg';
+        $entity = $this->createTestEntityWithTenant('tenant-123');
+        $user = (object) ['tenant_uuid' => 'tenant-123'];
 
         $this->expectException(NotFoundHttpException::class);
         $this->expectExceptionMessage('Attachment file not found in storage');
 
-        $this->downloadAttachmentResponse($attachment, 'test-disk');
+        $this->downloadAttachmentResponse($attachment, 'test-disk', $entity, $user);
     }
 
     public function test_download_throws_not_found_for_null_path()
     {
         $attachment = $this->createTestAttachment();
         $attachment->bucket_path = null;
+        $entity = $this->createTestEntityWithTenant('tenant-123');
+        $user = (object) ['tenant_uuid' => 'tenant-123'];
 
         $this->expectException(NotFoundHttpException::class);
         $this->expectExceptionMessage('Attachment file path not found');
 
-        $this->downloadAttachmentResponse($attachment, 'test-disk');
+        $this->downloadAttachmentResponse($attachment, 'test-disk', $entity, $user);
+    }
+
+    public function test_download_refuses_another_tenants_attachment()
+    {
+        Storage::fake('test-disk');
+        Storage::disk('test-disk')->put('path/file1.jpg', 'contents');
+
+        $attachment = $this->createTestAttachment();
+        $entity = $this->createTestEntityWithTenant('tenant-456');
+        $user = (object) ['tenant_uuid' => 'tenant-123'];
+
+        $this->expectException(AuthorizationException::class);
+        $this->expectExceptionMessage('Unauthorized access to attachment');
+
+        $this->downloadAttachmentResponse($attachment, 'test-disk', $entity, $user);
+    }
+
+    public function test_download_streams_same_tenant_attachment()
+    {
+        Storage::fake('test-disk');
+        Storage::disk('test-disk')->put('path/file1.jpg', 'contents');
+
+        $attachment = $this->createTestAttachment();
+        $entity = $this->createTestEntityWithTenant('tenant-123');
+        $user = (object) ['tenant_uuid' => 'tenant-123'];
+
+        $response = $this->downloadAttachmentResponse($attachment, 'test-disk', $entity, $user);
+
+        $this->assertEquals(200, $response->getStatusCode());
     }
 
     public function test_authorize_attachment_access_validates_entity_relationship()
@@ -109,26 +142,60 @@ class ManagesAttachmentsTest extends TestCase
         $this->authorizeAttachmentAccess($entity, $attachment, $user);
     }
 
-    public function test_authorize_without_user_or_auth_allows_access()
+    public function test_authorize_without_user_or_auth_refuses_access()
     {
-        // No user passed and no auth guard = skip tenant check
         $entity = $this->createTestEntityWithTenant('tenant-456');
         $attachment = (object) ['id' => 1];
 
-        // Should not throw - no user context means no tenant check
+        $this->expectException(AuthorizationException::class);
+        $this->expectExceptionMessage('Unauthorized access to attachment');
+
         $this->authorizeAttachmentAccess($entity, $attachment, null);
-        $this->assertTrue(true); // Reached here = success
     }
 
-    public function test_authorize_untenanted_user_can_access_tenanted_entity()
+    public function test_authorize_untenanted_user_is_refused_on_tenanted_entity()
     {
-        // Design decision: untenanted users (e.g., super-admin) can access any tenant
-        // This is intentional - only fails when BOTH have tenants AND they mismatch
-        $user = (object) ['name' => 'Super Admin']; // No tenant_uuid or tenant_id
+        $user = (object) ['name' => 'No Tenant'];
         $entity = $this->createTestEntityWithTenant('tenant-456');
         $attachment = (object) ['id' => 1];
 
-        // Should not throw - untenanted user has implicit global access
+        $this->expectException(AuthorizationException::class);
+        $this->expectExceptionMessage('Unauthorized access to attachment');
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+    }
+
+    public function test_authorize_tenanted_user_is_refused_on_untenanted_entity()
+    {
+        $user = (object) ['tenant_uuid' => 'tenant-123'];
+        $entity = $this->createTestEntityWithTenant(null);
+        $attachment = (object) ['id' => 1];
+
+        $this->expectException(AuthorizationException::class);
+        $this->expectExceptionMessage('Unauthorized access to attachment');
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+    }
+
+    public function test_authorize_empty_tenant_ids_do_not_match_each_other()
+    {
+        $user = (object) ['tenant_uuid' => ''];
+        $entity = $this->createTestEntityWithTenant('');
+        $attachment = (object) ['id' => 1];
+
+        $this->expectException(AuthorizationException::class);
+        $this->expectExceptionMessage('Unauthorized access to attachment');
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+    }
+
+    public function test_authorize_matches_on_tenant_id_when_no_tenant_uuid()
+    {
+        $user = (object) ['tenant_id' => 42];
+        $entity = $this->createTestEntityWithTenant(null);
+        $entity->tenant_id = 42;
+        $attachment = (object) ['id' => 1];
+
         $this->authorizeAttachmentAccess($entity, $attachment, $user);
         $this->assertTrue(true);
     }
@@ -213,7 +280,7 @@ class ManagesAttachmentsTest extends TestCase
         return $entity;
     }
 
-    private function createTestEntityWithTenant(string $tenantId)
+    private function createTestEntityWithTenant(?string $tenantId)
     {
         return new class($tenantId)
         {
@@ -221,7 +288,9 @@ class ManagesAttachmentsTest extends TestCase
 
             public $tenant_uuid;
 
-            public function __construct(string $tenantId)
+            public $tenant_id;
+
+            public function __construct(?string $tenantId)
             {
                 $this->tenant_uuid = $tenantId;
                 $this->attachments = new Collection([

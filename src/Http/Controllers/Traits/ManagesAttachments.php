@@ -20,6 +20,11 @@ trait ManagesAttachments
     /**
      * Verify attachment belongs to entity and tenant.
      *
+     * Fails closed: access is refused when no user resolves, when either the
+     * user or the entity carries no tenant id, or when the two differ. A caller
+     * with cross-tenant authority (an administrator) authorizes that itself
+     * before calling, rather than relying on a missing tenant id.
+     *
      * @param  mixed  $entity  The parent entity
      * @param  mixed  $attachment  The attachment to verify
      * @param  mixed|null  $user  User object (from Request::user() for JWT, or null to use auth())
@@ -37,14 +42,15 @@ trait ManagesAttachments
         // Get user from parameter or fall back to auth guard
         $user = $user ?? (auth()->check() ? auth()->user() : null);
 
-        // Verify tenant isolation (if tenant context exists)
-        if ($user) {
-            $userTenantId = data_get($user, 'tenant_uuid') ?? data_get($user, 'tenant_id');
-            $entityTenantId = data_get($entity, 'tenant_uuid') ?? data_get($entity, 'tenant_id');
+        if (! $user) {
+            throw new AuthorizationException('Unauthorized access to attachment');
+        }
 
-            if ($userTenantId && $entityTenantId && $userTenantId !== $entityTenantId) {
-                throw new AuthorizationException('Unauthorized access to attachment');
-            }
+        $userTenantId = data_get($user, 'tenant_uuid') ?? data_get($user, 'tenant_id');
+        $entityTenantId = data_get($entity, 'tenant_uuid') ?? data_get($entity, 'tenant_id');
+
+        if (blank($userTenantId) || blank($entityTenantId) || $userTenantId !== $entityTenantId) {
+            throw new AuthorizationException('Unauthorized access to attachment');
         }
     }
 
@@ -75,19 +81,16 @@ trait ManagesAttachments
      *
      * @param  mixed  $attachment  The attachment to download
      * @param  string  $diskName  S3 disk name
-     * @param  mixed|null  $entity  Parent entity for authorization check
+     * @param  mixed  $entity  Parent entity the attachment is authorized against
      * @param  mixed|null  $user  User object (from Request::user() for JWT, or null to use auth())
      */
     protected function downloadAttachmentResponse(
         $attachment,
         string $diskName,
-        $entity = null,
+        $entity,
         $user = null
     ): StreamedResponse {
-        // Verify authorization if entity provided
-        if ($entity) {
-            $this->authorizeAttachmentAccess($entity, $attachment, $user);
-        }
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
 
         if (! $attachment->bucket_path) {
             throw new NotFoundHttpException('Attachment file path not found');

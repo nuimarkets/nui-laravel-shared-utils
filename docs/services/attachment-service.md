@@ -219,7 +219,7 @@ class AvatarService extends AttachmentService
 - **S3 IAM Roles**: Use IAM roles in production, keys only for local dev
 - **Unique Filenames**: Prevents collisions and predictable URLs
 - **Soft Deletes**: Attachments are soft deleted for audit trail
-- **Authorization Checks**: ManagesAttachments trait includes tenant isolation validation
+- **Authorization Checks**: `authorizeAttachmentAccess` and `downloadAttachmentResponse` fail closed. They refuse access when no user resolves, when the user or the parent entity has no tenant id, or when the two differ. A caller with cross-tenant authority, such as an administrator, authorizes that itself before calling. `listAttachmentsResponse` checks nothing, so load the parent entity scoped to the caller's tenant before listing.
 
 ## Error Handling
 
