@@ -325,6 +325,65 @@ class ManagesAttachmentsTest extends TestCase
         $this->authorizeAttachmentAccess($entity, $attachment, $user);
     }
 
+    public static function mismatchedTenantIds(): array
+    {
+        $stringable = fn (string $v) => new class($v) implements \Stringable
+        {
+            public function __construct(private string $v) {}
+
+            public function __toString(): string
+            {
+                return $this->v;
+            }
+        };
+
+        return [
+            'leading zero string vs int' => ['042', 42],
+            'distinct 0e strings' => ['0e1', '0e2'],
+            'numeric string vs float' => ['42', 42.0],
+            'plain object' => [(object) ['id' => 'tenant-1'], 'tenant-1'],
+            'different stringables' => [$stringable('tenant-1'), $stringable('tenant-2')],
+        ];
+    }
+
+    /**
+     * @dataProvider mismatchedTenantIds
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('mismatchedTenantIds')]
+    public function test_authorize_refuses_tenant_ids_that_differ_as_strings(mixed $userTenant, mixed $entityTenant)
+    {
+        foreach ([[$userTenant, $entityTenant], [$entityTenant, $userTenant]] as [$u, $e]) {
+            $user = (object) ['tenant_id' => $u];
+            $entity = $this->createTestEntityWithTenant(null);
+            $entity->tenant_id = $e;
+            $attachment = (object) ['id' => 1];
+
+            try {
+                $this->authorizeAttachmentAccess($entity, $attachment, $user);
+                $this->fail('expected AuthorizationException');
+            } catch (AuthorizationException $e) {
+                $this->assertSame('Unauthorized access to attachment', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_authorize_matches_stringable_tenant_ids()
+    {
+        $stringable = new class implements \Stringable
+        {
+            public function __toString(): string
+            {
+                return 'tenant-123';
+            }
+        };
+        $user = (object) ['tenant_id' => $stringable];
+        $entity = $this->createTestEntityWithTenant('tenant-123');
+        $attachment = (object) ['id' => 1];
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+        $this->assertTrue(true);
+    }
+
     public function test_authorize_skips_blank_tenant_uuid_for_tenant_id()
     {
         $user = (object) ['tenant_uuid' => '', 'tenant_id' => 'tenant-123'];
