@@ -23,7 +23,9 @@ trait ManagesAttachments
      * Fails closed: access is refused when no user resolves, when either the
      * user or the entity carries no tenant id, or when the two differ. A caller
      * with cross-tenant authority (an administrator) authorizes that itself
-     * before calling, rather than relying on a missing tenant id.
+     * before calling, rather than relying on a missing tenant id. Override
+     * attachmentUserTenantId() or attachmentEntityTenantId() when a user or
+     * entity carries its tenant under another attribute.
      *
      * @param  mixed  $entity  The parent entity
      * @param  mixed  $attachment  The attachment to verify
@@ -46,12 +48,50 @@ trait ManagesAttachments
             throw new AuthorizationException('Unauthorized access to attachment');
         }
 
-        $userTenantId = data_get($user, 'tenant_uuid') ?? data_get($user, 'tenant_id');
-        $entityTenantId = data_get($entity, 'tenant_uuid') ?? data_get($entity, 'tenant_id');
+        $userTenantId = $this->attachmentUserTenantId($user);
+        $entityTenantId = $this->attachmentEntityTenantId($entity);
 
         if (blank($userTenantId) || blank($entityTenantId) || $userTenantId !== $entityTenantId) {
             throw new AuthorizationException('Unauthorized access to attachment');
         }
+    }
+
+    /**
+     * Tenant id of the user requesting an attachment: the first non-blank of
+     * tenant_uuid, tenant_id and org_id (where JWTUser carries it).
+     *
+     * @param  mixed  $user
+     */
+    protected function attachmentUserTenantId($user): mixed
+    {
+        return $this->firstFilledAttachmentAttribute($user, ['tenant_uuid', 'tenant_id', 'org_id']);
+    }
+
+    /**
+     * Tenant id of the entity that owns the attachment: the first non-blank
+     * of tenant_uuid and tenant_id.
+     *
+     * @param  mixed  $entity
+     */
+    protected function attachmentEntityTenantId($entity): mixed
+    {
+        return $this->firstFilledAttachmentAttribute($entity, ['tenant_uuid', 'tenant_id']);
+    }
+
+    /**
+     * @param  mixed  $target
+     * @param  array<int, string>  $keys
+     */
+    private function firstFilledAttachmentAttribute($target, array $keys): mixed
+    {
+        foreach ($keys as $key) {
+            $value = data_get($target, $key);
+            if (! blank($value)) {
+                return $value;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -81,13 +121,13 @@ trait ManagesAttachments
      *
      * @param  mixed  $attachment  The attachment to download
      * @param  string  $diskName  S3 disk name
-     * @param  mixed  $entity  Parent entity the attachment is authorized against
+     * @param  object  $entity  Parent entity the attachment is authorized against
      * @param  mixed|null  $user  User object (from Request::user() for JWT, or null to use auth())
      */
     protected function downloadAttachmentResponse(
         $attachment,
         string $diskName,
-        $entity,
+        object $entity,
         $user = null
     ): StreamedResponse {
         $this->authorizeAttachmentAccess($entity, $attachment, $user);

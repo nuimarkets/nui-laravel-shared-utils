@@ -147,11 +147,12 @@ class ProductController extends Controller
 
     // Every lookup is scoped to the caller's tenant, so another tenant's
     // product answers as not found. A caller with no tenant is refused before
-    // the query, since a null tenant would match untenanted rows.
+    // the query, since a null tenant would match untenanted rows. The tenant
+    // is read the way the authorization check reads it.
     // listAttachmentsResponse checks nothing itself and relies on this scoping.
     private function findProductForTenant(Request $request, string $uuid): Product
     {
-        $tenantUuid = $request->user()?->tenant_uuid;
+        $tenantUuid = $this->attachmentUserTenantId($request->user());
         abort_if(blank($tenantUuid), 403);
 
         return Product::where('uuid', $uuid)
@@ -233,7 +234,7 @@ class AvatarService extends AttachmentService
 - **S3 IAM Roles**: Use IAM roles in production, keys only for local dev
 - **Unique Filenames**: Prevents collisions and predictable URLs
 - **Soft Deletes**: Attachments are soft deleted for audit trail
-- **Authorization Checks**: `authorizeAttachmentAccess` and `downloadAttachmentResponse` fail closed. They refuse access when no user resolves, when the user or the parent entity has no tenant id, or when the two differ. A caller with cross-tenant authority, such as an administrator, authorizes that itself before calling. `listAttachmentsResponse` checks nothing, so load the parent entity scoped to the caller's tenant before listing.
+- **Authorization Checks**: `authorizeAttachmentAccess` and `downloadAttachmentResponse` fail closed. They refuse access when no user resolves, when the user or the parent entity has no tenant id, or when the two differ. A caller with cross-tenant authority, such as an administrator, authorizes that itself before calling. The user's tenant is the first non-blank of `tenant_uuid`, `tenant_id` and `org_id` (where `JWTUser` carries it), and the entity's the first non-blank of `tenant_uuid` and `tenant_id`; override `attachmentUserTenantId()` or `attachmentEntityTenantId()` when a model keeps it elsewhere. `listAttachmentsResponse` checks nothing, so load the parent entity scoped to the caller's tenant before listing.
 
 ## Error Handling
 

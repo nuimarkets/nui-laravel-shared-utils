@@ -6,6 +6,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use NuiMarkets\LaravelSharedUtils\Auth\JWTUser;
 use NuiMarkets\LaravelSharedUtils\Http\Controllers\Traits\ManagesAttachments;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -67,6 +68,19 @@ class ManagesAttachmentsTest extends TestCase
         $this->expectException(\ArgumentCountError::class);
 
         $this->downloadAttachmentResponse($attachment, 'test-disk');
+    }
+
+    public function test_download_refuses_a_null_parent_entity()
+    {
+        Storage::fake('test-disk');
+        Storage::disk('test-disk')->put('path/file1.jpg', 'contents');
+
+        $attachment = $this->createTestAttachment();
+        $user = (object) ['tenant_uuid' => 'tenant-123'];
+
+        $this->expectException(\TypeError::class);
+
+        $this->downloadAttachmentResponse($attachment, 'test-disk', null, $user);
     }
 
     public function test_download_refuses_another_tenants_attachment()
@@ -206,6 +220,38 @@ class ManagesAttachmentsTest extends TestCase
         $user = (object) ['tenant_id' => 42];
         $entity = $this->createTestEntityWithTenant(null);
         $entity->tenant_id = 42;
+        $attachment = (object) ['id' => 1];
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+        $this->assertTrue(true);
+    }
+
+    public function test_authorize_matches_jwt_user_on_org_id()
+    {
+        $user = new JWTUser('user-1', 'tenant-123', 'buyer');
+        $entity = $this->createTestEntityWithTenant('tenant-123');
+        $attachment = (object) ['id' => 1];
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+        $this->assertTrue(true);
+    }
+
+    public function test_authorize_refuses_jwt_user_from_another_org()
+    {
+        $user = new JWTUser('user-1', 'tenant-123', 'buyer');
+        $entity = $this->createTestEntityWithTenant('tenant-456');
+        $attachment = (object) ['id' => 1];
+
+        $this->expectException(AuthorizationException::class);
+        $this->expectExceptionMessage('Unauthorized access to attachment');
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+    }
+
+    public function test_authorize_skips_blank_tenant_uuid_for_tenant_id()
+    {
+        $user = (object) ['tenant_uuid' => '', 'tenant_id' => 'tenant-123'];
+        $entity = $this->createTestEntityWithTenant('tenant-123');
         $attachment = (object) ['id' => 1];
 
         $this->authorizeAttachmentAccess($entity, $attachment, $user);
