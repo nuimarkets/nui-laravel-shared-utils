@@ -291,6 +291,40 @@ class ManagesAttachmentsTest extends TestCase
         $this->authorizeAttachmentAccess($entity, $attachment, $user);
     }
 
+    public function test_authorize_matches_string_org_id_to_integer_tenant_id()
+    {
+        $user = new JWTUser('user-1', '42', 'buyer');
+        $entity = $this->createTestEntityWithTenant(null);
+        $entity->tenant_id = 42;
+        $attachment = (object) ['id' => 1];
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+        $this->assertTrue(true);
+    }
+
+    public function test_authorize_refuses_a_different_integer_tenant_id()
+    {
+        $user = new JWTUser('user-1', '42', 'buyer');
+        $entity = $this->createTestEntityWithTenant(null);
+        $entity->tenant_id = 43;
+        $attachment = (object) ['id' => 1];
+
+        $this->expectException(AuthorizationException::class);
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+    }
+
+    public function test_authorize_refuses_a_non_scalar_tenant_id()
+    {
+        $user = (object) ['tenant_id' => true];
+        $entity = $this->createTestEntityWithTenant('1');
+        $attachment = (object) ['id' => 1];
+
+        $this->expectException(AuthorizationException::class);
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+    }
+
     public function test_authorize_skips_blank_tenant_uuid_for_tenant_id()
     {
         $user = (object) ['tenant_uuid' => '', 'tenant_id' => 'tenant-123'];
