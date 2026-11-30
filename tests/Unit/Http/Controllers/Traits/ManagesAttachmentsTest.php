@@ -248,6 +248,49 @@ class ManagesAttachmentsTest extends TestCase
         $this->authorizeAttachmentAccess($entity, $attachment, $user);
     }
 
+    public function test_authorize_refuses_jwt_user_with_blank_org_id()
+    {
+        $user = new JWTUser('user-1', '', 'buyer');
+        $entity = $this->createTestEntityWithTenant('tenant-123');
+        $attachment = (object) ['id' => 1];
+
+        $this->expectException(AuthorizationException::class);
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+    }
+
+    public function test_authorize_matches_any_user_on_org_id()
+    {
+        $user = (object) ['org_id' => 'tenant-123'];
+        $entity = $this->createTestEntityWithTenant('tenant-123');
+        $attachment = (object) ['id' => 1];
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+        $this->assertTrue(true);
+    }
+
+    public function test_authorize_tenant_uuid_outranks_a_matching_org_id()
+    {
+        $user = (object) ['tenant_uuid' => 'tenant-123', 'org_id' => 'tenant-456'];
+        $entity = $this->createTestEntityWithTenant('tenant-456');
+        $attachment = (object) ['id' => 1];
+
+        $this->expectException(AuthorizationException::class);
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+    }
+
+    public function test_authorize_tenant_id_outranks_a_matching_org_id()
+    {
+        $user = (object) ['tenant_id' => 'tenant-123', 'org_id' => 'tenant-456'];
+        $entity = $this->createTestEntityWithTenant('tenant-456');
+        $attachment = (object) ['id' => 1];
+
+        $this->expectException(AuthorizationException::class);
+
+        $this->authorizeAttachmentAccess($entity, $attachment, $user);
+    }
+
     public function test_authorize_skips_blank_tenant_uuid_for_tenant_id()
     {
         $user = (object) ['tenant_uuid' => '', 'tenant_id' => 'tenant-123'];
