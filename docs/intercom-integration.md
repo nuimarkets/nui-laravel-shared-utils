@@ -44,7 +44,10 @@ INTERCOM_TIMEOUT=10
 INTERCOM_FAIL_SILENTLY=true
 INTERCOM_BATCH_SIZE=50
 INTERCOM_EVENT_PREFIX=nui
+INTERCOM_CONTACT_RETRY_DELAY=10
 ```
+
+`INTERCOM_CONTACT_RETRY_DELAY` is the number of seconds `IntercomListener` waits before it retries an event whose contact does not exist yet (see [Error Handling](#error-handling)).
 
 ### 3. Service Registration
 In `app/Providers/AppServiceProvider.php`:
@@ -219,7 +222,9 @@ Event::assertDispatched(IntercomEvent::class);
 
 - **Silent Failures**: By default, Intercom errors won't break your application
 - **Logging**: All failures are logged with context for debugging
-- **Queue Resilience**: Failed jobs are logged but don't retry to prevent blocking
+- **Queue Resilience**: Failed events are logged and not retried, so Intercom never blocks a queue. The one exception is the first event of a user whose contact does not exist yet.
+- **First event of a new contact**: a service often fires a user's event and queues the contact create in the same request, so a FIFO worker sends the event first and Intercom answers 404. When an event keyed by email gets a 404 on its first queued attempt, `IntercomListener` puts it back on the queue once, `INTERCOM_CONTACT_RETRY_DELAY` seconds later, behind the create. A second 404, any other error, an event keyed by a non-email id, or a synchronous run is logged and dropped. The listener never creates the contact itself: the contact belongs to the service's own sync, which carries its attributes. The listener sets `$tries = 2` so the retry runs on a worker started with `--tries=1`. Both attempts send `created_at` as the time the event was fired (`IntercomEvent::$occurredAt`), so the retry does not restamp it. An event serialized before `occurredAt` existed carries none and sends the send time instead, which can differ between the two attempts. `IntercomService::trackEventResult()` returns an `IntercomEventResult` that tells this 404 (`ContactNotFound`) apart from other failures; `trackEvent()` still returns a bool.
+- **Last seen**: `createOrUpdateUser()` does not send `last_request_at`, so a contact created by the server (an invite, a backfill) shows no last-seen time until the person uses the messenger.
 - **Disabled State**: When disabled, all operations return safely without API calls
 
 ## Best Practices

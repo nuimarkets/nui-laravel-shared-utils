@@ -45,6 +45,19 @@ class IntercomService
      */
     public function trackEvent(string $userId, string $event, array $properties = []): bool
     {
+        return $this->trackEventResult($userId, $event, $properties) === IntercomEventResult::Tracked;
+    }
+
+    /**
+     * Track an event for a user and say what happened to it.
+     *
+     * Same request as trackEvent(), but a 404 (no contact matches the user yet) is told apart
+     * from other failures, so a caller can wait for a contact create that is still in flight.
+     * $createdAt is when the event happened (Unix time); a caller that retries passes the
+     * same value each time. Null sends the current time, as trackEvent() does.
+     */
+    public function trackEventResult(string $userId, string $event, array $properties = [], ?int $createdAt = null): IntercomEventResult
+    {
         // Guard clause: Check for empty userId or event
         if (empty(trim($userId)) || empty(trim($event))) {
             Log::warning('Intercom trackEvent called with empty userId or event', [
@@ -54,7 +67,7 @@ class IntercomService
                 'service' => $this->serviceName,
             ]);
 
-            return false;
+            return IntercomEventResult::Skipped;
         }
 
         Log::info('Intercom trackEvent called', [
@@ -74,13 +87,13 @@ class IntercomService
                 'config' => $this->config,
             ]);
 
-            return false;
+            return IntercomEventResult::Skipped;
         }
 
         try {
             $eventData = [
                 'event_name' => $this->formatEventName($event),
-                'created_at' => time(),
+                'created_at' => $createdAt ?? time(),
                 'metadata' => array_merge($properties, [
                     'service' => $this->serviceName,
                     'version' => config('app.version', '1.0.0'),
@@ -115,7 +128,7 @@ class IntercomService
                     'response_status' => $response->status(),
                 ]);
 
-                return true;
+                return IntercomEventResult::Tracked;
             } else {
                 $this->logError('Failed to track Intercom event', [
                     'user_id' => $userId,
@@ -126,7 +139,9 @@ class IntercomService
                     'request_payload' => $payload,
                 ]);
 
-                return false;
+                return $response->status() === 404
+                    ? IntercomEventResult::ContactNotFound
+                    : IntercomEventResult::Failed;
             }
         } catch (Exception $e) {
             $this->logError('Intercom event exception', [
@@ -135,7 +150,7 @@ class IntercomService
                 'error' => $e->getMessage(),
             ]);
 
-            return false;
+            return IntercomEventResult::Failed;
         }
     }
 
@@ -150,12 +165,11 @@ class IntercomService
 
         try {
             $userData = [
+                // No last_request_at: Intercom shows it as the contact's "last seen", which
+                // comes from the person's own messenger sessions. A server-side create (an
+                // invite, a backfill) is not activity by that person, and setting it here would
+                // show a user who has never signed in as seen at the time of the invite.
                 'external_id' => $userId,
-                // last_request_at is a standard Intercom contact field. It must be set at the
-                // top level; Intercom rejects the whole POST /contacts payload with
-                // parameter_invalid ("'last_request_at' is one of our standard attributes") if
-                // it is nested under custom_attributes.
-                'last_request_at' => time(),
                 'custom_attributes' => array_merge($attributes, [
                     'service_last_active' => $this->serviceName,
                 ]),

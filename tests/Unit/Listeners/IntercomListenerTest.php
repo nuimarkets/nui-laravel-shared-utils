@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Log;
 use Mockery;
 use NuiMarkets\LaravelSharedUtils\Events\IntercomEvent;
 use NuiMarkets\LaravelSharedUtils\Listeners\IntercomListener;
+use NuiMarkets\LaravelSharedUtils\Services\IntercomEventResult;
 use NuiMarkets\LaravelSharedUtils\Services\IntercomService;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
 
@@ -49,14 +50,15 @@ class IntercomListenerTest extends TestCase
             ->andReturn('connect-service-test');
 
         $this->mockIntercomService
-            ->shouldReceive('trackEvent')
+            ->shouldReceive('trackEventResult')
             ->once()
             ->with(
                 'user-123',
                 'product_viewed',
-                ['product_id' => 'prod-456', 'tenant_id' => 'tenant-789']
+                ['product_id' => 'prod-456', 'tenant_id' => 'tenant-789'],
+                $event->occurredAt
             )
-            ->andReturn(true);
+            ->andReturn(IntercomEventResult::Tracked);
 
         Log::shouldReceive('info')
             ->once()
@@ -80,7 +82,7 @@ class IntercomListenerTest extends TestCase
             ->andReturn(false);
 
         $this->mockIntercomService
-            ->shouldNotReceive('trackEvent');
+            ->shouldNotReceive('trackEventResult');
 
         $this->listener->handle($event);
 
@@ -105,14 +107,15 @@ class IntercomListenerTest extends TestCase
             ->andReturn('connect-service-test');
 
         $this->mockIntercomService
-            ->shouldReceive('trackEvent')
+            ->shouldReceive('trackEventResult')
             ->once()
             ->with(
                 'user-123',
                 'product_viewed',
-                ['product_id' => 'prod-456', 'tenant_id' => 'tenant-789']
+                ['product_id' => 'prod-456', 'tenant_id' => 'tenant-789'],
+                $event->occurredAt
             )
-            ->andReturn(true);
+            ->andReturn(IntercomEventResult::Tracked);
 
         Log::shouldReceive('info')
             ->once()
@@ -143,14 +146,15 @@ class IntercomListenerTest extends TestCase
             ->andReturn('connect-service-test');
 
         $this->mockIntercomService
-            ->shouldReceive('trackEvent')
+            ->shouldReceive('trackEventResult')
             ->once()
             ->with(
                 'user-123',
                 'product_viewed',
-                ['product_id' => 'prod-456']
+                ['product_id' => 'prod-456'],
+                $event->occurredAt
             )
-            ->andReturn(true);
+            ->andReturn(IntercomEventResult::Tracked);
 
         Log::shouldReceive('info')
             ->once()
@@ -182,9 +186,9 @@ class IntercomListenerTest extends TestCase
             ->andReturn('connect-service-test');
 
         $this->mockIntercomService
-            ->shouldReceive('trackEvent')
+            ->shouldReceive('trackEventResult')
             ->once()
-            ->andReturn(false);
+            ->andReturn(IntercomEventResult::Failed);
 
         Log::shouldReceive('info')
             ->once()
@@ -224,7 +228,7 @@ class IntercomListenerTest extends TestCase
             ->andReturn('connect-service-test');
 
         $this->mockIntercomService
-            ->shouldReceive('trackEvent')
+            ->shouldReceive('trackEventResult')
             ->once()
             ->andThrow(new \Exception('Network timeout'));
 
