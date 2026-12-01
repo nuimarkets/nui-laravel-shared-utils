@@ -102,7 +102,7 @@ class IntercomFirstEventOrderingTest extends TestCase
 }
 
 /**
- * Stands in for the consuming service's contact sync job (connect-auth SyncIntercomContact).
+ * Stands in for a consuming service's contact sync job.
  */
 class CreateIntercomContactAfterLogin implements ShouldQueue
 {

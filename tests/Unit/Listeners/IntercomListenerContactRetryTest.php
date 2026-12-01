@@ -50,9 +50,17 @@ class IntercomListenerContactRetryTest extends TestCase
                 ->push([], 202),
         ]);
 
+        Log::spy();
+
         $first = $this->queuedListener(attempts: 1);
         $first->job->shouldReceive('release')->once()->with(10);
         $first->handle($this->loginEvent());
+
+        // A released first attempt is a normal retry, not a failure: it logs the retry and
+        // stops there, without the failure warning.
+        Log::shouldHaveReceived('info')
+            ->with('Intercom contact not found, retrying the event once', Mockery::any())->once();
+        Log::shouldNotHaveReceived('warning', ['Intercom event tracking failed', Mockery::any()]);
 
         $retry = $this->queuedListener(attempts: 2);
         $retry->job->shouldNotReceive('release');
