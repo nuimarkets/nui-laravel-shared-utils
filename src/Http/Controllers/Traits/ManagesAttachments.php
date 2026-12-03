@@ -21,9 +21,11 @@ trait ManagesAttachments
      * Verify attachment belongs to entity and tenant.
      *
      * Fails closed: access is refused when no user resolves, when either the
-     * user or the entity carries no tenant id, or when the two differ. A caller
-     * with cross-tenant authority (an administrator) authorizes that itself
-     * before calling, rather than relying on a missing tenant id. Override
+     * user or the entity carries no tenant id, or when the two differ. This
+     * refuses a caller with cross-tenant authority (an administrator) too,
+     * whatever it checked before calling: serve it through a separate path
+     * with its own authorization, or override this method to admit it before
+     * deferring to the trait's check. Override
      * attachmentUserTenantId() or attachmentEntityTenantId() when a user or
      * entity carries its tenant under another attribute.
      *
