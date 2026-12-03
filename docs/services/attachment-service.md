@@ -150,7 +150,8 @@ class ProductController extends Controller
     // the query, since a null tenant would match untenanted rows. The tenant
     // is read the way the authorization check reads it, and cast to a string
     // as that check compares it: bound as an integer, a tenant of 42 would
-    // match every string tenant that MySQL reads as starting with 42.
+    // match every string tenant MySQL converts to the number 42, such as
+    // one starting "42-".
     // listAttachmentsResponse checks nothing itself and relies on this scoping.
     private function findProductForTenant(Request $request, string $uuid): Product
     {
