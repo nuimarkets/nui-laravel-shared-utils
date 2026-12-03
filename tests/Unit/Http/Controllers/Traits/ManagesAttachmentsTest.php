@@ -394,6 +394,45 @@ class ManagesAttachmentsTest extends TestCase
         $this->assertTrue(true);
     }
 
+    public static function blankOverriddenTenantIds(): array
+    {
+        return [
+            'empty string' => [''],
+            'whitespace' => ['  '],
+        ];
+    }
+
+    /**
+     * @dataProvider blankOverriddenTenantIds
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('blankOverriddenTenantIds')]
+    public function test_authorize_refuses_overrides_that_return_blank_tenant_ids(string $tenantId)
+    {
+        $controller = new class($tenantId)
+        {
+            use ManagesAttachments { authorizeAttachmentAccess as public; }
+
+            public function __construct(private string $tenantId) {}
+
+            protected function attachmentUserTenantId($user): mixed
+            {
+                return $this->tenantId;
+            }
+
+            protected function attachmentEntityTenantId($entity): mixed
+            {
+                return $this->tenantId;
+            }
+        };
+        $entity = $this->createTestEntityWithTenant('tenant-123');
+        $attachment = (object) ['id' => 1];
+
+        $this->expectException(AuthorizationException::class);
+        $this->expectExceptionMessage('Unauthorized access to attachment');
+
+        $controller->authorizeAttachmentAccess($entity, $attachment, (object) ['tenant_uuid' => 'tenant-123']);
+    }
+
     public function test_upload_success_response_structure()
     {
         $attachments = [

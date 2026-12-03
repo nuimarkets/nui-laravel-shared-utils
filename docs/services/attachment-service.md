@@ -148,7 +148,9 @@ class ProductController extends Controller
     // Every lookup is scoped to the caller's tenant, so another tenant's
     // product answers as not found. A caller with no tenant is refused before
     // the query, since a null tenant would match untenanted rows. The tenant
-    // is read the way the authorization check reads it.
+    // is read the way the authorization check reads it, and cast to a string
+    // as that check compares it: bound as an integer, a tenant of 42 would
+    // match every string tenant that MySQL reads as starting with 42.
     // listAttachmentsResponse checks nothing itself and relies on this scoping.
     private function findProductForTenant(Request $request, string $uuid): Product
     {
@@ -156,7 +158,7 @@ class ProductController extends Controller
         abort_if(blank($tenantUuid), 403);
 
         return Product::where('uuid', $uuid)
-            ->where('tenant_uuid', $tenantUuid)
+            ->where('tenant_uuid', (string) $tenantUuid)
             ->firstOrFail();
     }
 }
@@ -234,7 +236,7 @@ class AvatarService extends AttachmentService
 - **S3 IAM Roles**: Use IAM roles in production, keys only for local dev
 - **Unique Filenames**: Prevents collisions and predictable URLs
 - **Soft Deletes**: Attachments are soft deleted for audit trail
-- **Authorization Checks**: `authorizeAttachmentAccess` and `downloadAttachmentResponse` fail closed. They refuse access when no user resolves, when the user or the parent entity has no tenant id, or when the two differ. A caller with cross-tenant authority, such as an administrator, authorizes that itself before calling. The user's tenant is the first non-blank of `tenant_uuid`, `tenant_id` and `org_id`, for any user object (`JWTUser` carries it as `org_id`), and the entity's the first non-blank of `tenant_uuid` and `tenant_id`. Override `attachmentUserTenantId()` or `attachmentEntityTenantId()` when a model keeps its tenant elsewhere, or when a user's `org_id` is not its tenant. An entity keyed by `org_id` needs `attachmentEntityTenantId()` overridden. `listAttachmentsResponse` checks nothing, so load the parent entity scoped to the caller's tenant before listing.
+- **Authorization Checks**: `authorizeAttachmentAccess` and `downloadAttachmentResponse` fail closed. They refuse access when no user resolves, when the user or the parent entity has no tenant id, or when the two differ. A caller with cross-tenant authority, such as an administrator, authorizes that itself before calling. The user's tenant is the first non-blank of `tenant_uuid`, `tenant_id` and `org_id`, for any user object (`JWTUser` carries it as `org_id`), and the entity's the first non-blank of `tenant_uuid` and `tenant_id`. The two match by exact string form, with no case or format normalisation: an integer `42` matches the string `"42"`, but an upper-case or unhyphenated uuid does not match its lower-case hyphenated form, so a `JWTUser` whose `org_id` is formatted differently from the entity's tenant is refused. Override `attachmentUserTenantId()` or `attachmentEntityTenantId()` when a model keeps its tenant elsewhere, or when a user's `org_id` is not its tenant. An entity keyed by `org_id` needs `attachmentEntityTenantId()` overridden. `listAttachmentsResponse` checks nothing, so load the parent entity scoped to the caller's tenant before listing.
 
 ## Error Handling
 

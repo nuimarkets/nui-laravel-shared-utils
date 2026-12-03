@@ -51,7 +51,7 @@ trait ManagesAttachments
         $userTenantId = $this->attachmentUserTenantId($user);
         $entityTenantId = $this->attachmentEntityTenantId($entity);
 
-        if (blank($userTenantId) || blank($entityTenantId) || ! $this->sameAttachmentTenant($userTenantId, $entityTenantId)) {
+        if (! $this->sameAttachmentTenant($userTenantId, $entityTenantId)) {
             throw new AuthorizationException('Unauthorized access to attachment');
         }
     }
@@ -80,13 +80,18 @@ trait ManagesAttachments
 
     /**
      * Compare two tenant ids by their string form, so a string org_id matches
-     * the same tenant stored as an integer. Anything other than a string, an
-     * integer or a stringable object never matches.
+     * the same tenant stored as an integer. A blank id, or anything other than
+     * a string, an integer or a stringable object, never matches, so a
+     * resolver override that returns a blank id is refused here.
      */
     private function sameAttachmentTenant(mixed $a, mixed $b): bool
     {
         foreach ([$a, $b] as $value) {
             if (! is_string($value) && ! is_int($value) && ! $value instanceof \Stringable) {
+                return false;
+            }
+
+            if (blank($value)) {
                 return false;
             }
         }
