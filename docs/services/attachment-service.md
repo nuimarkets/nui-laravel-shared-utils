@@ -110,7 +110,7 @@ class ProductController extends Controller
 
     public function uploadAttachments(AttachmentUploadRequest $request, string $uuid)
     {
-        $product = Product::where('uuid', $uuid)->firstOrFail();
+        $product = $this->findProductForTenant($request, $uuid);
 
         $attachments = $this->attachmentService->processAttachments(
             $product,
@@ -123,26 +123,44 @@ class ProductController extends Controller
 
     public function listAttachments(Request $request, string $uuid)
     {
-        $product = Product::where('uuid', $uuid)->firstOrFail();
+        $product = $this->findProductForTenant($request, $uuid);
         return $this->listAttachmentsResponse($product);
     }
 
     public function downloadAttachment(Request $request, string $uuid, string $attachmentUuid)
     {
-        $product = Product::where('uuid', $uuid)->firstOrFail();
+        $product = $this->findProductForTenant($request, $uuid);
         $attachment = $product->attachments()->where('uuid', $attachmentUuid)->firstOrFail();
 
-        return $this->downloadAttachmentResponse($attachment, 'product-attachment', $product);
+        return $this->downloadAttachmentResponse($attachment, 'product-attachment', $product, $request->user());
     }
 
     public function deleteAttachment(Request $request, string $uuid, string $attachmentUuid)
     {
-        $product = Product::where('uuid', $uuid)->firstOrFail();
+        $product = $this->findProductForTenant($request, $uuid);
         $attachment = $product->attachments()->where('uuid', $attachmentUuid)->firstOrFail();
 
         $this->attachmentService->deleteAttachment($attachment, $product);
 
         return $this->deleteAttachmentResponse();
+    }
+
+    // Every lookup is scoped to the caller's tenant, so another tenant's
+    // product answers as not found. A caller with no tenant is refused before
+    // the query, since a null tenant would match untenanted rows. The tenant
+    // is read the way the authorization check reads it, and cast to a string
+    // as that check compares it: bound as an integer, a tenant of 42 would
+    // match every string tenant MySQL converts to the number 42, such as
+    // one starting "42-".
+    // listAttachmentsResponse checks nothing itself and relies on this scoping.
+    private function findProductForTenant(Request $request, string $uuid): Product
+    {
+        $tenantUuid = $this->attachmentUserTenantId($request->user());
+        abort_if(blank($tenantUuid), 403);
+
+        return Product::where('uuid', $uuid)
+            ->where('tenant_uuid', (string) $tenantUuid)
+            ->firstOrFail();
     }
 }
 ```
@@ -219,7 +237,7 @@ class AvatarService extends AttachmentService
 - **S3 IAM Roles**: Use IAM roles in production, keys only for local dev
 - **Unique Filenames**: Prevents collisions and predictable URLs
 - **Soft Deletes**: Attachments are soft deleted for audit trail
-- **Authorization Checks**: ManagesAttachments trait includes tenant isolation validation
+- **Authorization Checks**: `authorizeAttachmentAccess` and `downloadAttachmentResponse` fail closed. They refuse access when no user resolves, when the user or the parent entity has no tenant id, or when the two differ. Both serve callers in the parent entity's tenant only, and refuse a caller with cross-tenant authority, such as an administrator, even after it authorizes itself. Serve those requests through a separate path that does its own authorization, or override `authorizeAttachmentAccess()` in that controller to admit them before deferring to the trait's check, imported under an alias (`use ManagesAttachments { authorizeAttachmentAccess as tenantAuthorizeAttachmentAccess; }`). The user's tenant is the first non-blank of `tenant_uuid`, `tenant_id` and `org_id`, for any user object (`JWTUser` carries it as `org_id`), and the entity's the first non-blank of `tenant_uuid` and `tenant_id`. The two match by exact string form, with no case or format normalisation: an integer `42` matches the string `"42"`, but an upper-case or unhyphenated uuid does not match its lower-case hyphenated form, so a `JWTUser` whose `org_id` is formatted differently from the entity's tenant is refused. Override `attachmentUserTenantId()` or `attachmentEntityTenantId()` when a model keeps its tenant elsewhere, or when a user's `org_id` is not its tenant. An entity keyed by `org_id` needs `attachmentEntityTenantId()` overridden. `listAttachmentsResponse` checks nothing, so load the parent entity scoped to the caller's tenant before listing.
 
 ## Error Handling
 
