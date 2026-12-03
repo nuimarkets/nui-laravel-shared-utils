@@ -396,9 +396,21 @@ class ManagesAttachmentsTest extends TestCase
 
     public static function blankOverriddenTenantIds(): array
     {
+        $stringable = fn (string $v) => new class($v) implements \Stringable
+        {
+            public function __construct(private string $v) {}
+
+            public function __toString(): string
+            {
+                return $this->v;
+            }
+        };
+
         return [
             'empty string' => [''],
             'whitespace' => ['  '],
+            'empty stringable' => [$stringable('')],
+            'whitespace stringable' => [$stringable('  ')],
         ];
     }
 
@@ -406,13 +418,13 @@ class ManagesAttachmentsTest extends TestCase
      * @dataProvider blankOverriddenTenantIds
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('blankOverriddenTenantIds')]
-    public function test_authorize_refuses_overrides_that_return_blank_tenant_ids(string $tenantId)
+    public function test_authorize_refuses_overrides_that_return_blank_tenant_ids(mixed $tenantId)
     {
         $controller = new class($tenantId)
         {
             use ManagesAttachments { authorizeAttachmentAccess as public; }
 
-            public function __construct(private string $tenantId) {}
+            public function __construct(private mixed $tenantId) {}
 
             protected function attachmentUserTenantId($user): mixed
             {

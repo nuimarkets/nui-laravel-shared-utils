@@ -91,7 +91,7 @@ trait ManagesAttachments
                 return false;
             }
 
-            if (blank($value)) {
+            if (trim((string) $value) === '') {
                 return false;
             }
         }
