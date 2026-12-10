@@ -2,6 +2,8 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Traits;
 
+use App\Entities\Attachment;
+
 /**
  * Trait for entities that support attachments.
  * Provides standard attachment relationship (pivot or polymorphic).
@@ -43,7 +45,7 @@ trait HasAttachments
      */
     protected function getAttachmentModel(): string
     {
-        return \App\Entities\Attachment::class;
+        return Attachment::class;
     }
 
     /**

@@ -2,8 +2,12 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Tests\Feature;
 
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use NuiMarkets\LaravelSharedUtils\Exceptions\BaseErrorHandler;
 use NuiMarkets\LaravelSharedUtils\Http\Requests\JsonApiValidation;
 use NuiMarkets\LaravelSharedUtils\Testing\JsonApiAssertions;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
@@ -17,8 +21,8 @@ class JsonApiValidationIntegrationTest extends TestCase
         parent::setUp();
 
         // Configure BaseErrorHandler
-        $this->app->singleton(\Illuminate\Contracts\Debug\ExceptionHandler::class, function ($app) {
-            return new \NuiMarkets\LaravelSharedUtils\Exceptions\BaseErrorHandler($app);
+        $this->app->singleton(ExceptionHandler::class, function ($app) {
+            return new BaseErrorHandler($app);
         });
 
         // Create test route with FormRequest using JsonApiValidation
@@ -129,12 +133,12 @@ class JsonApiValidationIntegrationTest extends TestCase
         $method = $reflection->getMethod('failedValidation');
         $method->setAccessible(true);
 
-        $validator = \Illuminate\Support\Facades\Validator::make([], ['email' => 'required']);
+        $validator = Validator::make([], ['email' => 'required']);
 
         try {
             $method->invoke($request, $validator);
             $this->fail('Expected ValidationException was not thrown');
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             // Verify no custom response is set (BaseErrorHandler will handle formatting)
             $this->assertNull($e->response);
         }

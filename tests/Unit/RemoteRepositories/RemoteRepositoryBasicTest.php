@@ -2,12 +2,17 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Tests\Unit\RemoteRepositories;
 
+use Illuminate\Support\Collection;
 use NuiMarkets\LaravelSharedUtils\Contracts\MachineTokenServiceInterface;
+use NuiMarkets\LaravelSharedUtils\Exceptions\RemoteServiceException;
 use NuiMarkets\LaravelSharedUtils\RemoteRepositories\RemoteRepository;
 use NuiMarkets\LaravelSharedUtils\Support\SimpleDocument;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
 use NuiMarkets\LaravelSharedUtils\Tests\Utils\RemoteRepositoryTestHelpers;
+use Swis\JsonApi\Client\Error;
+use Swis\JsonApi\Client\ErrorCollection;
 use Swis\JsonApi\Client\Interfaces\DocumentClientInterface;
+use Swis\JsonApi\Client\Interfaces\DocumentInterface;
 use Swis\JsonApi\Client\Interfaces\ItemInterface;
 use Swis\JsonApi\Client\Item;
 
@@ -90,7 +95,7 @@ class RemoteRepositoryBasicTest extends TestCase
     {
         $repository = $this->createTestRepository();
 
-        $this->expectException(\NuiMarkets\LaravelSharedUtils\Exceptions\RemoteServiceException::class);
+        $this->expectException(RemoteServiceException::class);
         $this->expectExceptionMessage('Failed to create request body: Data must be an array or object, string given');
 
         $repository->makeRequestBody('invalid string data');
@@ -100,7 +105,7 @@ class RemoteRepositoryBasicTest extends TestCase
     {
         $repository = $this->createTestRepository();
 
-        $this->expectException(\NuiMarkets\LaravelSharedUtils\Exceptions\RemoteServiceException::class);
+        $this->expectException(RemoteServiceException::class);
         $this->expectExceptionMessage('Failed to create request body: Data must be an array or object, NULL given');
 
         $repository->makeRequestBody(null);
@@ -159,7 +164,7 @@ class RemoteRepositoryBasicTest extends TestCase
         $repository = $this->createTestRepository();
         $collection = $repository->query();
 
-        $this->assertInstanceOf(\Illuminate\Support\Collection::class, $collection);
+        $this->assertInstanceOf(Collection::class, $collection);
     }
 
     public function test_find_by_id_without_retrieve_returns_cached_item()
@@ -363,9 +368,9 @@ class RemoteRepositoryBasicTest extends TestCase
         $mockClient = $this->createMockClient();
 
         // Mock a response with a recoverable error
-        $mockResponse = $this->createMock(\Swis\JsonApi\Client\Interfaces\DocumentInterface::class);
+        $mockResponse = $this->createMock(DocumentInterface::class);
 
-        $mockError = new \Swis\JsonApi\Client\Error(
+        $mockError = new Error(
             null, // id
             null, // links
             null, // status
@@ -374,7 +379,7 @@ class RemoteRepositoryBasicTest extends TestCase
             'Duplicate active delivery address codes found for customer 123' // detail
         );
 
-        $errorCollection = new \Swis\JsonApi\Client\ErrorCollection;
+        $errorCollection = new ErrorCollection;
         $errorCollection->push($mockError);
 
         $mockResponse->method('hasErrors')->willReturn(true);
@@ -389,7 +394,7 @@ class RemoteRepositoryBasicTest extends TestCase
         $result = $repository->publicGet('/test-url');
 
         // Verify it returns a DocumentInterface
-        $this->assertInstanceOf(\Swis\JsonApi\Client\Interfaces\DocumentInterface::class, $result);
+        $this->assertInstanceOf(DocumentInterface::class, $result);
         $this->assertTrue($result->hasErrors());
         $this->assertEquals('recoverable_error', $result->getErrors()->first()->getCode());
         $this->assertStringContainsString('Duplicate active delivery address codes found', $result->getErrors()->first()->getDetail());

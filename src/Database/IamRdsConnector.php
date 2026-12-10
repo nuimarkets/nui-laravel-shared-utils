@@ -2,6 +2,8 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Database;
 
+use Aws\Credentials\CredentialProvider;
+use Aws\Rds\AuthTokenGenerator;
 use Closure;
 use InvalidArgumentException;
 use PDO;
@@ -146,15 +148,15 @@ class IamRdsConnector
     private static function defaultTokenGeneratorFactory(): Closure
     {
         return static function (): object {
-            if (! class_exists(\Aws\Rds\AuthTokenGenerator::class)) {
+            if (! class_exists(AuthTokenGenerator::class)) {
                 throw new RuntimeException(
                     'aws/aws-sdk-php is required for IAM RDS authentication. '
                     .'Install it with: composer require aws/aws-sdk-php'
                 );
             }
 
-            return new \Aws\Rds\AuthTokenGenerator(
-                \Aws\Credentials\CredentialProvider::defaultProvider()
+            return new AuthTokenGenerator(
+                CredentialProvider::defaultProvider()
             );
         };
     }

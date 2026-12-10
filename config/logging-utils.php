@@ -1,5 +1,10 @@
 <?php
 
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Validation\ValidationException;
+use NuiMarkets\LaravelSharedUtils\Logging\CustomizeMonoLog;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -28,7 +33,7 @@ return [
         ],
 
         // The class that customizes Monolog (can be overridden per service)
-        'monolog_customizer' => \NuiMarkets\LaravelSharedUtils\Logging\CustomizeMonoLog::class,
+        'monolog_customizer' => CustomizeMonoLog::class,
     ],
 
     /*
@@ -73,9 +78,9 @@ return [
 
         // Log levels for specific exception types (can be customized)
         'exception_levels' => [
-            \Illuminate\Validation\ValidationException::class => 'info',
-            \Illuminate\Auth\AuthenticationException::class => 'warning',
-            \Illuminate\Auth\Access\AuthorizationException::class => 'warning',
+            ValidationException::class => 'info',
+            AuthenticationException::class => 'warning',
+            AuthorizationException::class => 'warning',
             // Add custom exception mappings here
         ],
     ],

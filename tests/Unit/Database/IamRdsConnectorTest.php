@@ -2,6 +2,7 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Tests\Unit\Database;
 
+use Aws\Rds\AuthTokenGenerator;
 use InvalidArgumentException;
 use NuiMarkets\LaravelSharedUtils\Database\IamRdsConnector;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
@@ -220,5 +221,17 @@ class IamRdsConnectorTest extends TestCase
         $connector->tokenFor(['host' => 'proxy.example.rds.amazonaws.com', 'username' => 'u']);
 
         $this->assertSame('proxy.example.rds.amazonaws.com', $gen->seen[0]['endpoint']);
+    }
+
+    public function test_default_factory_builds_the_aws_sdk_token_generator(): void
+    {
+        $connector = new IamRdsConnector(
+            region: 'us-west-2',
+            caBundlePath: '/tmp/bundle.pem',
+        );
+
+        $tokenGenerator = (new \ReflectionMethod($connector, 'tokenGenerator'))->invoke($connector);
+
+        $this->assertInstanceOf(AuthTokenGenerator::class, $tokenGenerator);
     }
 }

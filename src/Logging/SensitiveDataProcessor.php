@@ -2,6 +2,8 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Logging;
 
+use Monolog\LogRecord;
+
 /**
  * Log Processor for sanitizing sensitive data in log records.
  *
@@ -128,7 +130,7 @@ class SensitiveDataProcessor
     /**
      * Process a Monolog 3 LogRecord.
      */
-    public function __invoke(\Monolog\LogRecord $record): \Monolog\LogRecord
+    public function __invoke(LogRecord $record): LogRecord
     {
         $context = $record->context;
         $extra = $record->extra;
