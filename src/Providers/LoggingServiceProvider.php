@@ -3,6 +3,7 @@
 namespace NuiMarkets\LaravelSharedUtils\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use NuiMarkets\LaravelSharedUtils\Logging\CustomizeMonoLog;
 use NuiMarkets\LaravelSharedUtils\Logging\Processors\AddTargetProcessor;
 
 /**
@@ -73,7 +74,7 @@ class LoggingServiceProvider extends ServiceProvider
 
         // Add our custom tap to the channel configuration
         $tapClass = config('logging-utils.processors.monolog_customizer',
-            \NuiMarkets\LaravelSharedUtils\Logging\CustomizeMonoLog::class);
+            CustomizeMonoLog::class);
 
         config([
             "logging.channels.{$defaultChannel}.tap" => array_merge(

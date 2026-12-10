@@ -2,6 +2,8 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Tests\Unit\Logging;
 
+use Monolog\Level;
+use Monolog\LogRecord;
 use NuiMarkets\LaravelSharedUtils\Logging\SensitiveDataProcessor;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
 use NuiMarkets\LaravelSharedUtils\Tests\Utils\LoggingTestHelpers;
@@ -33,7 +35,7 @@ class SensitiveDataProcessorTest extends TestCase
 
         $processed = $this->processor->__invoke($record);
 
-        $this->assertInstanceOf(\Monolog\LogRecord::class, $processed);
+        $this->assertInstanceOf(LogRecord::class, $processed);
         $this->assertEquals('[REDACTED]', $processed->context['headers']['Authorization']);
         $this->assertEquals('application/json', $processed->context['headers']['Content-Type']);
         $this->assertEquals('TestClient/1.0', $processed->context['headers']['User-Agent']);
@@ -41,7 +43,7 @@ class SensitiveDataProcessorTest extends TestCase
         // Non-context properties remain unchanged
         $this->assertEquals('HTTP request made', $processed->message);
         $this->assertEquals('test', $processed->channel);
-        $this->assertEquals(\Monolog\Level::Info, $processed->level);
+        $this->assertEquals(Level::Info, $processed->level);
     }
 
     public function test_redacts_password_fields()
@@ -282,7 +284,7 @@ class SensitiveDataProcessorTest extends TestCase
 
         $processed = $this->processor->__invoke($logRecord);
 
-        $this->assertInstanceOf(\Monolog\LogRecord::class, $processed);
+        $this->assertInstanceOf(LogRecord::class, $processed);
 
         // Sensitive data in context is redacted
         $this->assertEquals('[REDACTED]', $processed->context['user_id']); // PII redacted by default
@@ -298,7 +300,7 @@ class SensitiveDataProcessorTest extends TestCase
         // Other LogRecord properties remain unchanged
         $this->assertEquals('Test message with sensitive data', $processed->message);
         $this->assertEquals('test', $processed->channel);
-        $this->assertEquals(\Monolog\Level::Info, $processed->level);
+        $this->assertEquals(Level::Info, $processed->level);
     }
 
     public function test_preserve_fields_exact_match_only()

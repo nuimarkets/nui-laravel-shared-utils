@@ -2,6 +2,9 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Tests\Utils;
 
+use Monolog\Level;
+use Monolog\LogRecord;
+
 /**
  * Shared test helpers for Monolog 3 logging tests.
  *
@@ -45,8 +48,8 @@ trait LoggingTestHelpers
         array $context = [],
         array $extra = [],
         string $channel = 'test'
-    ): \Monolog\LogRecord {
-        return new \Monolog\LogRecord(
+    ): LogRecord {
+        return new LogRecord(
             datetime: new \DateTimeImmutable,
             channel: $channel,
             level: $this->getMonolog3Level($level),
@@ -59,25 +62,25 @@ trait LoggingTestHelpers
     /**
      * Convert a level integer (LOG_LEVEL_* constant) to the Monolog 3 Level enum.
      */
-    protected function getMonolog3Level(int $level): \Monolog\Level
+    protected function getMonolog3Level(int $level): Level
     {
         return match ($level) {
-            self::LOG_LEVEL_DEBUG => \Monolog\Level::Debug,
-            self::LOG_LEVEL_INFO => \Monolog\Level::Info,
-            self::LOG_LEVEL_NOTICE => \Monolog\Level::Notice,
-            self::LOG_LEVEL_WARNING => \Monolog\Level::Warning,
-            self::LOG_LEVEL_ERROR => \Monolog\Level::Error,
-            self::LOG_LEVEL_CRITICAL => \Monolog\Level::Critical,
-            self::LOG_LEVEL_ALERT => \Monolog\Level::Alert,
-            self::LOG_LEVEL_EMERGENCY => \Monolog\Level::Emergency,
-            default => \Monolog\Level::Info,
+            self::LOG_LEVEL_DEBUG => Level::Debug,
+            self::LOG_LEVEL_INFO => Level::Info,
+            self::LOG_LEVEL_NOTICE => Level::Notice,
+            self::LOG_LEVEL_WARNING => Level::Warning,
+            self::LOG_LEVEL_ERROR => Level::Error,
+            self::LOG_LEVEL_CRITICAL => Level::Critical,
+            self::LOG_LEVEL_ALERT => Level::Alert,
+            self::LOG_LEVEL_EMERGENCY => Level::Emergency,
+            default => Level::Info,
         };
     }
 
     /**
      * Assert that a processed record has the expected context value.
      */
-    protected function assertLogContextEquals(\Monolog\LogRecord $record, string $key, mixed $expectedValue): void
+    protected function assertLogContextEquals(LogRecord $record, string $key, mixed $expectedValue): void
     {
         $this->assertEquals($expectedValue, $record->context[$key] ?? null);
     }
@@ -85,7 +88,7 @@ trait LoggingTestHelpers
     /**
      * Assert that a processed record has the expected extra value.
      */
-    protected function assertLogExtraEquals(\Monolog\LogRecord $record, string $key, mixed $expectedValue): void
+    protected function assertLogExtraEquals(LogRecord $record, string $key, mixed $expectedValue): void
     {
         $this->assertEquals($expectedValue, $record->extra[$key] ?? null);
     }
@@ -93,7 +96,7 @@ trait LoggingTestHelpers
     /**
      * Get the context from a log record.
      */
-    protected function getLogContext(\Monolog\LogRecord $record): array
+    protected function getLogContext(LogRecord $record): array
     {
         return $record->context;
     }
@@ -101,7 +104,7 @@ trait LoggingTestHelpers
     /**
      * Get the extra data from a log record.
      */
-    protected function getLogExtra(\Monolog\LogRecord $record): array
+    protected function getLogExtra(LogRecord $record): array
     {
         return $record->extra;
     }
@@ -109,7 +112,7 @@ trait LoggingTestHelpers
     /**
      * Get the message from a log record.
      */
-    protected function getLogMessage(\Monolog\LogRecord $record): string
+    protected function getLogMessage(LogRecord $record): string
     {
         return $record->message;
     }
