@@ -15,9 +15,11 @@ namespace NuiMarkets\LaravelSharedUtils\Logging;
 class SensitiveDataProcessor
 {
     /**
-     * Keys that should be redacted in logging for security and privacy
+     * Credential name fragments. A key whose lower-cased name contains one of these
+     * is redacted whatever the PII setting. EnvironmentProcessor applies the same
+     * list to the parameter names in the logged query string.
      */
-    protected array $redactKeys = [
+    public const CREDENTIAL_KEYS = [
         // Authentication & Authorization
         'token',
         'authorization',
@@ -32,6 +34,11 @@ class SensitiveDataProcessor
         'signing_key',
         'access_key',
     ];
+
+    /**
+     * Keys that should be redacted in logging for security and privacy
+     */
+    protected array $redactKeys = self::CREDENTIAL_KEYS;
 
     /**
      * Default PII keys to redact when PII redaction is enabled.

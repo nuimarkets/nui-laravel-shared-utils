@@ -43,12 +43,41 @@ class EnvironmentProcessor implements ProcessorInterface
                     'request.url' => request()->url() ?? '',
                     'request.path' => request()->path() ?? '',
                     'request.route' => request()->route()?->uri() ?? '',
-                    'request.query' => request()->getQueryString() ?? '',
+                    'request.query' => self::redactCredentials(request()->getQueryString() ?? ''),
                     'request.user-agent' => request()->userAgent() ?? '',
                 ]);
             }
         }
 
         return $record->with(extra: array_merge($record->extra, $extraInfo));
+    }
+
+    /**
+     * Replace the value of each query parameter named like a credential, so a value
+     * sent as `?token=` never reaches the logs. SensitiveDataProcessor cannot do it:
+     * it matches field names, and this field is named `request.query`.
+     */
+    private static function redactCredentials(string $query): string
+    {
+        $pairs = explode('&', $query);
+
+        foreach ($pairs as $i => $pair) {
+            [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
+            if ($value === '') {
+                continue;
+            }
+
+            // getQueryString() re-encodes each name per RFC 3986, which leaves the
+            // letters and underscores of every credential fragment as they are.
+            $nameLower = strtolower($name);
+            foreach (SensitiveDataProcessor::CREDENTIAL_KEYS as $credential) {
+                if (str_contains($nameLower, $credential)) {
+                    $pairs[$i] = $name.'=[REDACTED]';
+                    break;
+                }
+            }
+        }
+
+        return implode('&', $pairs);
     }
 }
