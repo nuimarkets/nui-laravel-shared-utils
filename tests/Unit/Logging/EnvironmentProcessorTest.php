@@ -107,6 +107,8 @@ class EnvironmentProcessorTest extends TestCase
             'nested name' => ['/?filter[token]=s3cr3t-value', 'filter%5Btoken%5D=[REDACTED]'],
             'dotted alias PHP reads as api_key' => ['/?api.key=s3cr3t-value', 'api.key=[REDACTED]'],
             'space alias PHP reads as api_key' => ['/?api+key=s3cr3t-value', 'api%20key=[REDACTED]'],
+            'unclosed bracket alias PHP reads as api_key' => ['/?api[key=s3cr3t-value', 'api%5Bkey=[REDACTED]'],
+            'two credentials in one query' => ['/?token=s3cr3t-value&password=s3cr3t-value', 'password=[REDACTED]&token=[REDACTED]'],
         ];
     }
 

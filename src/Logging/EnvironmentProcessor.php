@@ -67,10 +67,11 @@ class EnvironmentProcessor implements ProcessorInterface
                 continue;
             }
 
-            // Match the name the application reads: PHP turns dots and spaces in a
-            // parameter name into underscores, so `api.key` and `api+key` both arrive as
-            // `api_key`, while getQueryString() keeps them as `api.key` and `api%20key`.
-            $nameLower = strtolower(strtr(rawurldecode($name), ['.' => '_', ' ' => '_']));
+            // Match the name the application reads: PHP turns dots, spaces and an unclosed
+            // `[` in a parameter name into underscores, so `api.key`, `api+key` and `api[key`
+            // all arrive as `api_key`, while getQueryString() keeps them as `api.key`,
+            // `api%20key` and `api%5Bkey`. Mapping every `[` over-redacts `api[key]` too.
+            $nameLower = strtolower(strtr(rawurldecode($name), ['.' => '_', ' ' => '_', '[' => '_']));
             foreach (SensitiveDataProcessor::CREDENTIAL_KEYS as $credential) {
                 if (str_contains($nameLower, $credential)) {
                     $pairs[$i] = $name.'=[REDACTED]';
