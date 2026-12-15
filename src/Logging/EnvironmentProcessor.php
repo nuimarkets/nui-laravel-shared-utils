@@ -67,9 +67,10 @@ class EnvironmentProcessor implements ProcessorInterface
                 continue;
             }
 
-            // getQueryString() re-encodes each name per RFC 3986, which leaves the
-            // letters and underscores of every credential fragment as they are.
-            $nameLower = strtolower($name);
+            // Match the name the application reads: PHP turns dots and spaces in a
+            // parameter name into underscores, so `api.key` and `api+key` both arrive as
+            // `api_key`, while getQueryString() keeps them as `api.key` and `api%20key`.
+            $nameLower = strtolower(strtr(rawurldecode($name), ['.' => '_', ' ' => '_']));
             foreach (SensitiveDataProcessor::CREDENTIAL_KEYS as $credential) {
                 if (str_contains($nameLower, $credential)) {
                     $pairs[$i] = $name.'=[REDACTED]';

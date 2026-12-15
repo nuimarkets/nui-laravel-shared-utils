@@ -105,6 +105,8 @@ class EnvironmentProcessorTest extends TestCase
             'array parameter' => ['/?token[]=s3cr3t-value', 'token%5B0%5D=[REDACTED]'],
             'percent-encoded name' => ['/?%74oken=s3cr3t-value', 'token=[REDACTED]'],
             'nested name' => ['/?filter[token]=s3cr3t-value', 'filter%5Btoken%5D=[REDACTED]'],
+            'dotted alias PHP reads as api_key' => ['/?api.key=s3cr3t-value', 'api.key=[REDACTED]'],
+            'space alias PHP reads as api_key' => ['/?api+key=s3cr3t-value', 'api%20key=[REDACTED]'],
         ];
     }
 
