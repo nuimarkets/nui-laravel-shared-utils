@@ -179,10 +179,10 @@ class UuidValidatingRemoteRepositoryTest extends TestCase
         Log::shouldReceive('warning')
             ->once()
             ->with('Invalid UUIDs filtered from RemoteRepository query', Mockery::on(function ($logData) {
-                return $logData['invalid_uuids'] === ['0', 0, false];
+                return $logData['invalid_uuids'] === ['0', 0, false, []];
             }));
 
-        $result = $this->repository->test_filter_valid_uuids(['0', 0, false, null]);
+        $result = $this->repository->test_filter_valid_uuids(['0', 0, false, [], null]);
 
         $this->assertEmpty($result);
     }
