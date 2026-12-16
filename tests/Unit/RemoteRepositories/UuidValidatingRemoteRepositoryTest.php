@@ -260,6 +260,13 @@ class UuidValidatingRemoteRepositoryTest extends TestCase
         $this->assertCount(1, $result);
     }
 
+    public function test_find_by_id_with_null_returns_null_without_logging()
+    {
+        Log::shouldReceive('warning')->never();
+
+        $this->assertNull($this->repository->findById(null));
+    }
+
     public function test_uuid_validation_regex_patterns()
     {
         $testCases = [
