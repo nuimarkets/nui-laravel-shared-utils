@@ -43,12 +43,43 @@ class EnvironmentProcessor implements ProcessorInterface
                     'request.url' => request()->url() ?? '',
                     'request.path' => request()->path() ?? '',
                     'request.route' => request()->route()?->uri() ?? '',
-                    'request.query' => request()->getQueryString() ?? '',
+                    'request.query' => self::redactCredentials(request()->getQueryString() ?? ''),
                     'request.user-agent' => request()->userAgent() ?? '',
                 ]);
             }
         }
 
         return $record->with(extra: array_merge($record->extra, $extraInfo));
+    }
+
+    /**
+     * Replace the value of each query parameter named like a credential, so a value
+     * sent as `?token=` never reaches the logs. SensitiveDataProcessor cannot do it:
+     * it matches field names, and this field is named `request.query`.
+     */
+    private static function redactCredentials(string $query): string
+    {
+        $pairs = explode('&', $query);
+
+        foreach ($pairs as $i => $pair) {
+            [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
+            if ($value === '') {
+                continue;
+            }
+
+            // Match the name the application reads: PHP turns dots, spaces and an unclosed
+            // `[` in a parameter name into underscores, so `api.key`, `api+key` and `api[key`
+            // all arrive as `api_key`, while getQueryString() keeps them as `api.key`,
+            // `api%20key` and `api%5Bkey`. Mapping every `[` over-redacts `api[key]` too.
+            $nameLower = strtolower(strtr(rawurldecode($name), ['.' => '_', ' ' => '_', '[' => '_']));
+            foreach (SensitiveDataProcessor::CREDENTIAL_KEYS as $credential) {
+                if (str_contains($nameLower, $credential)) {
+                    $pairs[$i] = $name.'=[REDACTED]';
+                    break;
+                }
+            }
+        }
+
+        return implode('&', $pairs);
     }
 }

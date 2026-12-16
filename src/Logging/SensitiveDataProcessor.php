@@ -15,9 +15,12 @@ namespace NuiMarkets\LaravelSharedUtils\Logging;
 class SensitiveDataProcessor
 {
     /**
-     * Keys that should be redacted in logging for security and privacy
+     * Credential name fragments. A key whose lower-cased name contains one of these
+     * is redacted whatever the PII setting, unless the preserve list names that key
+     * exactly. EnvironmentProcessor applies the same list to the parameter names in
+     * the logged query string, where the preserve list does not apply.
      */
-    protected array $redactKeys = [
+    public const CREDENTIAL_KEYS = [
         // Authentication & Authorization
         'token',
         'authorization',
@@ -25,13 +28,27 @@ class SensitiveDataProcessor
         'secret',
         'jwt',
         'bearer',
-        // Specific key patterns to avoid false positives
+        // Specific key patterns to avoid false positives, each also run together and
+        // hyphenated (apiKey, x-api-key); `secret` already matches every secret_key spelling.
         'api_key',
+        'apikey',
+        'api-key',
         'secret_key',
         'private_key',
+        'privatekey',
+        'private-key',
         'signing_key',
+        'signingkey',
+        'signing-key',
         'access_key',
+        'accesskey',
+        'access-key',
     ];
+
+    /**
+     * Keys that should be redacted in logging for security and privacy
+     */
+    protected array $redactKeys = self::CREDENTIAL_KEYS;
 
     /**
      * Default PII keys to redact when PII redaction is enabled.
@@ -154,7 +171,7 @@ class SensitiveDataProcessor
             $keyString = is_string($key) ? $key : (string) $key;
             $keyLower = strtolower($keyString);
 
-            // Check auth fields (always redacted, exact match only)
+            // Check auth fields (substring match, whatever the PII setting)
             foreach ($this->redactKeys as $sensitiveKey) {
                 if (str_contains($keyLower, $sensitiveKey)) {
                     $shouldRedact = true;
@@ -162,7 +179,7 @@ class SensitiveDataProcessor
                 }
             }
 
-            // Check PII fields (exact match only if PII redaction is enabled)
+            // Check PII fields (substring match, only when PII redaction is enabled)
             if (! $shouldRedact && $this->redactPii) {
                 foreach ($this->piiRedactKeys as $piiKey) {
                     if (str_contains($keyLower, $piiKey)) {

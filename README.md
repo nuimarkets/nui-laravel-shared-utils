@@ -310,9 +310,11 @@ $processor = new SensitiveDataProcessor([], false);
 
 **Field Categories:**
 
-- **Auth fields** (always redacted): password, token, secret, api_key, jwt, bearer
+- **Auth fields** (redacted whatever the PII setting; a key the preserve list names exactly is kept): password, token, secret, api_key (also apikey, api-key), jwt, bearer
 - **PII fields** (redacted by default): email, phone, address, ssn, credit_card, bank_account
 - **Preserve fields**: Override redaction for specific debugging-friendly fields
+
+`EnvironmentProcessor` logs the request's query string as `request.query`. It replaces the value of every query parameter whose name contains an auth field, so `?action=clear-cache&token=abc` logs as `action=clear-cache&token=[REDACTED]`. An empty value stays visible. The list is `SensitiveDataProcessor::CREDENTIAL_KEYS`, and it applies whatever the PII setting or preserve list.
 
 ## Architecture
 
