@@ -16,8 +16,9 @@ class SensitiveDataProcessor
 {
     /**
      * Credential name fragments. A key whose lower-cased name contains one of these
-     * is redacted whatever the PII setting. EnvironmentProcessor applies the same
-     * list to the parameter names in the logged query string.
+     * is redacted whatever the PII setting, unless the preserve list names that key
+     * exactly. EnvironmentProcessor applies the same list to the parameter names in
+     * the logged query string, where the preserve list does not apply.
      */
     public const CREDENTIAL_KEYS = [
         // Authentication & Authorization
@@ -170,7 +171,7 @@ class SensitiveDataProcessor
             $keyString = is_string($key) ? $key : (string) $key;
             $keyLower = strtolower($keyString);
 
-            // Check auth fields (always redacted, exact match only)
+            // Check auth fields (substring match, whatever the PII setting)
             foreach ($this->redactKeys as $sensitiveKey) {
                 if (str_contains($keyLower, $sensitiveKey)) {
                     $shouldRedact = true;
@@ -178,7 +179,7 @@ class SensitiveDataProcessor
                 }
             }
 
-            // Check PII fields (exact match only if PII redaction is enabled)
+            // Check PII fields (substring match, only when PII redaction is enabled)
             if (! $shouldRedact && $this->redactPii) {
                 foreach ($this->piiRedactKeys as $piiKey) {
                     if (str_contains($keyLower, $piiKey)) {
