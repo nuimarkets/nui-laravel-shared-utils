@@ -97,8 +97,8 @@ class UuidValidatingRemoteRepositoryTest extends TestCase
             'not-a-uuid',                             // invalid
             '6ba7b810-9dad-11d1-80b4-00c04fd430c8', // valid
             123,                                      // invalid
-            '',                                       // invalid
-            null,                                     // invalid
+            '',                                       // absent
+            null,                                     // absent
             '6ba7b811-9dad-11d1-80b4-00c04fd430c8',  // valid
         ];
 
@@ -108,15 +108,15 @@ class UuidValidatingRemoteRepositoryTest extends TestCase
             '6ba7b811-9dad-11d1-80b4-00c04fd430c8',
         ];
 
-        // Expect warning log to be called with basic validation
+        // The warning names the malformed values only: the absent ids are
+        // dropped, but neither listed nor counted.
         Log::shouldReceive('warning')
             ->once()
             ->with('Invalid UUIDs filtered from RemoteRepository query', Mockery::on(function ($logData) {
-                return $logData['invalid_count'] === 4 &&
-                       $logData['total_count'] === 7 &&
+                return $logData['invalid_count'] === 2 &&
+                       $logData['total_count'] === 5 &&
                        $logData['valid_count'] === 3 &&
-                       in_array('not-a-uuid', $logData['invalid_uuids']) &&
-                       in_array(123, $logData['invalid_uuids']);
+                       $logData['invalid_uuids'] === ['not-a-uuid', 123];
             }));
 
         $result = $this->repository->test_filter_valid_uuids($mixedUuids);
@@ -130,8 +130,6 @@ class UuidValidatingRemoteRepositoryTest extends TestCase
         $invalidUuids = [
             'not-a-uuid',
             123,
-            '',
-            null,
             'invalid-uuid-format',
         ];
 
@@ -139,8 +137,8 @@ class UuidValidatingRemoteRepositoryTest extends TestCase
         Log::shouldReceive('warning')
             ->once()
             ->with('Invalid UUIDs filtered from RemoteRepository query', Mockery::on(function ($logData) {
-                return $logData['invalid_count'] === 5 &&
-                       $logData['total_count'] === 5 &&
+                return $logData['invalid_count'] === 3 &&
+                       $logData['total_count'] === 3 &&
                        $logData['valid_count'] === 0;
             }));
 
@@ -148,6 +146,45 @@ class UuidValidatingRemoteRepositoryTest extends TestCase
 
         $this->assertEmpty($result);
         $this->assertCount(0, $result);
+    }
+
+    public function test_filter_valid_uuids_drops_absent_ids_without_logging()
+    {
+        // null and '' mean "no id", e.g. an optional relation that is not set
+        // yet. Dropping them is routine, so it must not raise a warning.
+        Log::shouldReceive('warning')->never();
+
+        $result = $this->repository->test_filter_valid_uuids([
+            '550e8400-e29b-41d4-a716-446655440000',
+            null,
+            '',
+        ]);
+
+        $this->assertEquals(['550e8400-e29b-41d4-a716-446655440000'], array_values($result));
+    }
+
+    public function test_filter_valid_uuids_with_only_absent_ids()
+    {
+        Log::shouldReceive('warning')->never();
+
+        $result = $this->repository->test_filter_valid_uuids([null, '', null]);
+
+        $this->assertEmpty($result);
+    }
+
+    public function test_filter_valid_uuids_still_warns_on_falsy_malformed_values()
+    {
+        // Only null and '' are absent. Other falsy values are present but
+        // malformed, so they keep the warning.
+        Log::shouldReceive('warning')
+            ->once()
+            ->with('Invalid UUIDs filtered from RemoteRepository query', Mockery::on(function ($logData) {
+                return $logData['invalid_uuids'] === ['0', 0, false, []];
+            }));
+
+        $result = $this->repository->test_filter_valid_uuids(['0', 0, false, [], null]);
+
+        $this->assertEmpty($result);
     }
 
     public function test_log_payload_carries_only_diagnostic_keys()
@@ -205,6 +242,31 @@ class UuidValidatingRemoteRepositoryTest extends TestCase
         $this->assertCount(2, $result);
     }
 
+    public function test_find_by_ids_drops_a_null_id_without_logging()
+    {
+        Log::shouldReceive('warning')->never();
+
+        $mockCollection = new Collection([
+            '550e8400-e29b-41d4-a716-446655440000' => (object) ['id' => '550e8400-e29b-41d4-a716-446655440000'],
+        ]);
+
+        $reflection = new \ReflectionClass($this->repository);
+        $dataProperty = $reflection->getProperty('data');
+        $dataProperty->setAccessible(true);
+        $dataProperty->setValue($this->repository, $mockCollection);
+
+        $result = $this->repository->findByIds(['550e8400-e29b-41d4-a716-446655440000', null]);
+
+        $this->assertCount(1, $result);
+    }
+
+    public function test_find_by_id_with_null_returns_null_without_logging()
+    {
+        Log::shouldReceive('warning')->never();
+
+        $this->assertNull($this->repository->findById(null));
+    }
+
     public function test_uuid_validation_regex_patterns()
     {
         $testCases = [
@@ -220,13 +282,15 @@ class UuidValidatingRemoteRepositoryTest extends TestCase
             ['550e8400-e29b-41d4-a716', false], // too short
             ['550e8400-e29b-41d4-a716-446655440000-extra', false], // too long
             ['550e8400_e29b_41d4_a716_446655440000', false], // wrong separators
-            ['', false],
-            [null, false],
             [123, false],
             ['550g8400-e29b-41d4-a716-446655440000', false], // invalid character 'g'
+
+            // Absent ids: dropped without a warning
+            ['', false],
+            [null, false],
         ];
 
-        Log::shouldReceive('warning')->times(8); // For the 8 invalid cases
+        Log::shouldReceive('warning')->times(6); // For the 6 malformed cases, not the 2 absent ones
 
         foreach ($testCases as [$uuid, $shouldBeValid]) {
             $result = $this->repository->test_filter_valid_uuids([$uuid]);
