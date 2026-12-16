@@ -109,6 +109,9 @@ class EnvironmentProcessorTest extends TestCase
             'space alias PHP reads as api_key' => ['/?api+key=s3cr3t-value', 'api%20key=[REDACTED]'],
             'unclosed bracket alias PHP reads as api_key' => ['/?api[key=s3cr3t-value', 'api%5Bkey=[REDACTED]'],
             'two credentials in one query' => ['/?token=s3cr3t-value&password=s3cr3t-value', 'password=[REDACTED]&token=[REDACTED]'],
+            'camelCase apiKey' => ['/?apiKey=s3cr3t-value', 'apiKey=[REDACTED]'],
+            'hyphenated api-key' => ['/?api-key=s3cr3t-value', 'api-key=[REDACTED]'],
+            'x-api-key' => ['/?x-api-key=s3cr3t-value', 'x-api-key=[REDACTED]'],
         ];
     }
 

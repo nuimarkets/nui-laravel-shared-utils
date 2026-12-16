@@ -310,7 +310,7 @@ $processor = new SensitiveDataProcessor([], false);
 
 **Field Categories:**
 
-- **Auth fields** (always redacted): password, token, secret, api_key, jwt, bearer
+- **Auth fields** (always redacted): password, token, secret, api_key (also apikey, api-key), jwt, bearer
 - **PII fields** (redacted by default): email, phone, address, ssn, credit_card, bank_account
 - **Preserve fields**: Override redaction for specific debugging-friendly fields
 

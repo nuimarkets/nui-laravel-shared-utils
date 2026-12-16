@@ -86,6 +86,30 @@ class SensitiveDataProcessorTest extends TestCase
         $this->assertEquals('[REDACTED]', $processed->context['config']['api_key']);
     }
 
+    public function test_redacts_run_together_and_hyphenated_key_names()
+    {
+        $record = $this->createMonolog3Record(context: [
+            'apiKey' => 's3cr3t-value',
+            'privateKey' => 's3cr3t-value',
+            'signing-key' => 's3cr3t-value',
+            'accessKey' => 's3cr3t-value',
+            // The shape a request's headers->all() logs: lower-cased names, list values.
+            'headers' => [
+                'x-api-key' => ['s3cr3t-value'],
+                'x-request-id' => ['abc-123'],
+            ],
+        ]);
+
+        $processed = $this->processor->__invoke($record);
+
+        $this->assertSame('[REDACTED]', $processed->context['apiKey']);
+        $this->assertSame('[REDACTED]', $processed->context['privateKey']);
+        $this->assertSame('[REDACTED]', $processed->context['signing-key']);
+        $this->assertSame('[REDACTED]', $processed->context['accessKey']);
+        $this->assertSame('[REDACTED]', $processed->context['headers']['x-api-key']);
+        $this->assertSame(['abc-123'], $processed->context['headers']['x-request-id']);
+    }
+
     public function test_handles_nested_sensitive_data()
     {
         $record = $this->createMonolog3Record(context: [

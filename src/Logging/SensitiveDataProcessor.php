@@ -27,12 +27,21 @@ class SensitiveDataProcessor
         'secret',
         'jwt',
         'bearer',
-        // Specific key patterns to avoid false positives
+        // Specific key patterns to avoid false positives, each also run together and
+        // hyphenated (apiKey, x-api-key); `secret` already matches every secret_key spelling.
         'api_key',
+        'apikey',
+        'api-key',
         'secret_key',
         'private_key',
+        'privatekey',
+        'private-key',
         'signing_key',
+        'signingkey',
+        'signing-key',
         'access_key',
+        'accesskey',
+        'access-key',
     ];
 
     /**
