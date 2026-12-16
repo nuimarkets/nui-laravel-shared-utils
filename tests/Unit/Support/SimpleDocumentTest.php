@@ -4,6 +4,8 @@ namespace NuiMarkets\LaravelSharedUtils\Tests\Unit\Support;
 
 use NuiMarkets\LaravelSharedUtils\Support\SimpleDocument;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
+use Swis\JsonApi\Client\Interfaces\DocumentInterface;
+use Swis\JsonApi\Client\Interfaces\ItemDocumentInterface;
 use Swis\JsonApi\Client\Interfaces\ItemInterface;
 use Swis\JsonApi\Client\Item;
 
@@ -72,8 +74,8 @@ class SimpleDocumentTest extends TestCase
 
     public function test_implements_required_interfaces()
     {
-        $this->assertInstanceOf(\Swis\JsonApi\Client\Interfaces\ItemDocumentInterface::class, $this->document);
-        $this->assertInstanceOf(\Swis\JsonApi\Client\Interfaces\DocumentInterface::class, $this->document);
+        $this->assertInstanceOf(ItemDocumentInterface::class, $this->document);
+        $this->assertInstanceOf(DocumentInterface::class, $this->document);
     }
 
     public function test_can_be_used_with_remote_repository_make_request_body()

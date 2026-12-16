@@ -5,6 +5,7 @@ namespace NuiMarkets\LaravelSharedUtils\Console\Commands;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Queue\Console\WorkCommand as BaseWorkCommand;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -108,7 +109,7 @@ class WorkCommand extends BaseWorkCommand
 
     }
 
-    protected function writeOutput(\Illuminate\Contracts\Queue\Job $job, $status, ?\Throwable $exception = null)
+    protected function writeOutput(Job $job, $status, ?\Throwable $exception = null)
     {
         $context = [
             'job_class' => $job->resolveName(),

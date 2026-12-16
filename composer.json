@@ -27,7 +27,7 @@
   "suggest": {},
   "scripts": {
     "format": "pint",
-    "lint": "pint --test || true",
+    "lint": "pint --test",
     "test": "phpunit --filter",
     "test-all": "phpunit",
     "test-coverage": "phpunit --coverage-html coverage"
@@ -35,7 +35,7 @@
   "require-dev": {
     "phpunit/phpunit": "^10.5|^11.0|^12.0",
     "orchestra/testbench": "^9.0|^10.0",
-    "laravel/pint": "^1.0",
+    "laravel/pint": "1.32.3",
     "mockery/mockery": "^1.6"
   },
   "conflict": {

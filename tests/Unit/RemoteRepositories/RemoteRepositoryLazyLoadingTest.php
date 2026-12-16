@@ -2,6 +2,7 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Tests\Unit\RemoteRepositories;
 
+use Illuminate\Support\Collection;
 use NuiMarkets\LaravelSharedUtils\Contracts\MachineTokenServiceInterface;
 use NuiMarkets\LaravelSharedUtils\Support\SimpleDocument;
 use NuiMarkets\LaravelSharedUtils\Support\TraceContext;
@@ -166,6 +167,6 @@ class RemoteRepositoryLazyLoadingTest extends TestCase
         $repository = $this->createTestRepository($mockClient, $mockMachineTokenService);
 
         // Use repository for non-request operations - token should NOT be loaded
-        $this->assertInstanceOf(\Illuminate\Support\Collection::class, $repository->query());
+        $this->assertInstanceOf(Collection::class, $repository->query());
     }
 }

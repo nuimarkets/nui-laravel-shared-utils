@@ -2,6 +2,7 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Http\Controllers;
 
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -127,7 +128,7 @@ class ApplicationCacheController extends Controller
      * Identify the underlying cache driver class so operators can confirm
      * they did not just flush an `array` driver in a misconfigured env.
      */
-    protected function describeDriver(\Illuminate\Contracts\Cache\Repository $store): string
+    protected function describeDriver(Repository $store): string
     {
         $store = method_exists($store, 'getStore') ? $store->getStore() : $store;
 

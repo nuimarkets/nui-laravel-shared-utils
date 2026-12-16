@@ -2,6 +2,7 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Tests\Unit\Logging\Processors;
 
+use Monolog\Level;
 use Monolog\LogRecord;
 use NuiMarkets\LaravelSharedUtils\Logging\Processors\AddTargetProcessor;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
@@ -125,7 +126,7 @@ class AddTargetProcessorTest extends TestCase
 
         // All other properties should remain unchanged
         $this->assertEquals('custom-channel', $processed->channel);
-        $this->assertEquals(\Monolog\Level::Warning, $processed->level);
+        $this->assertEquals(Level::Warning, $processed->level);
         $this->assertEquals('Warning message', $processed->message);
         $this->assertEquals(['custom' => 'extra'], $processed->extra);
     }

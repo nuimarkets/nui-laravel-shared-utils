@@ -2,7 +2,9 @@
 
 namespace NuiMarkets\LaravelSharedUtils\RemoteRepositories;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use NuiMarkets\LaravelSharedUtils\Exceptions\RemoteServiceException;
 
 /**
  * Remote repository that validates UUIDs before making API calls.
@@ -14,9 +16,9 @@ abstract class UuidValidatingRemoteRepository extends RemoteRepository
     /**
      * Override findByIds to validate UUIDs before making API calls
      *
-     * @return \Illuminate\Support\Collection
+     * @return Collection
      *
-     * @throws \NuiMarkets\LaravelSharedUtils\Exceptions\RemoteServiceException
+     * @throws RemoteServiceException
      */
     public function findByIds(array $ids = [])
     {

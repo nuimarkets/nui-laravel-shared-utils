@@ -2,13 +2,17 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Tests\Utils;
 
+use GuzzleHttp\Psr7\Utils;
 use Mockery;
 use NuiMarkets\LaravelSharedUtils\Contracts\MachineTokenServiceInterface;
 use NuiMarkets\LaravelSharedUtils\RemoteRepositories\RemoteRepository;
+use Psr\Http\Message\ResponseInterface;
 use Swis\JsonApi\Client\Document;
+use Swis\JsonApi\Client\Error;
 use Swis\JsonApi\Client\ErrorCollection;
 use Swis\JsonApi\Client\Interfaces\DocumentClientInterface;
 use Swis\JsonApi\Client\Interfaces\DocumentInterface;
+use Swis\JsonApi\Client\Interfaces\ItemDocumentInterface;
 
 /**
  * Shared test helpers for RemoteRepository tests.
@@ -191,7 +195,7 @@ trait RemoteRepositoryTestHelpers
                 return $this->get($url);
             }
 
-            public function publicPost(string $url, \Swis\JsonApi\Client\Interfaces\ItemDocumentInterface $data)
+            public function publicPost(string $url, ItemDocumentInterface $data)
             {
                 return $this->post($url, $data);
             }
@@ -203,9 +207,9 @@ trait RemoteRepositoryTestHelpers
      */
     protected function createErrorResponse(int $statusCode, string $body, ?ErrorCollection $errors = null): DocumentInterface
     {
-        $httpResponse = Mockery::mock(\Psr\Http\Message\ResponseInterface::class);
+        $httpResponse = Mockery::mock(ResponseInterface::class);
         $httpResponse->shouldReceive('getStatusCode')->andReturn($statusCode);
-        $httpResponse->shouldReceive('getBody')->andReturn(\GuzzleHttp\Psr7\Utils::streamFor($body));
+        $httpResponse->shouldReceive('getBody')->andReturn(Utils::streamFor($body));
 
         $response = Mockery::mock(DocumentInterface::class);
         $response->shouldReceive('hasErrors')->andReturn(true);
@@ -245,7 +249,7 @@ trait RemoteRepositoryTestHelpers
     protected function createErrorCollection(string $detail): ErrorCollection
     {
         $errorCollection = new ErrorCollection;
-        $error = new \Swis\JsonApi\Client\Error(
+        $error = new Error(
             null, // id
             null, // links
             null, // status

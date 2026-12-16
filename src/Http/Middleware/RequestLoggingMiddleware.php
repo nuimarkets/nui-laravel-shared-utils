@@ -61,8 +61,8 @@ abstract class RequestLoggingMiddleware
 
         foreach ($excluded as $pattern) {
             if ($requestPath === $pattern
-                || \Illuminate\Support\Str::is($pattern, $requestPath)
-                || \Illuminate\Support\Str::startsWith($requestPath, rtrim($pattern, '/*'))
+                || Str::is($pattern, $requestPath)
+                || Str::startsWith($requestPath, rtrim($pattern, '/*'))
             ) {
                 return $next($request);
             }

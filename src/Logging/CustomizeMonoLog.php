@@ -2,6 +2,7 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Logging;
 
+use Monolog\Logger;
 use NuiMarkets\LaravelSharedUtils\Logging\Processors\AddTargetProcessor;
 
 /**
@@ -91,7 +92,7 @@ class CustomizeMonoLog
      * Add service-specific processors.
      * Services can override this method to add custom processors.
      *
-     * @param  \Monolog\Logger  $logger
+     * @param  Logger  $logger
      */
     protected function addServiceProcessors($logger): void
     {

@@ -2,6 +2,7 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Tests\Unit\RemoteRepositories\Concerns;
 
+use GuzzleHttp\Exception\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use NuiMarkets\LaravelSharedUtils\Exceptions\CachedLookupFailureException;
@@ -430,7 +431,7 @@ class CachesFailedLookupsTest extends TestCase
         $cached = $this->getCachedFailureData('test_lookup', 'id1', 'id2');
 
         $this->assertNotNull($cached);
-        $this->assertEquals(\GuzzleHttp\Exception\RequestException::class, $cached['exception_class']);
+        $this->assertEquals(RequestException::class, $cached['exception_class']);
         $this->assertEquals('Test error message', $cached['exception_message']);
         $this->assertEquals(500, $cached['http_status']);
         $this->assertEquals('server_error', $cached['failure_category']);

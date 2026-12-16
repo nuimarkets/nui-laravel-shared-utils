@@ -3,12 +3,14 @@
 namespace NuiMarkets\LaravelSharedUtils\Tests\Unit\Http\Controllers\Traits;
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use NuiMarkets\LaravelSharedUtils\Auth\JWTUser;
 use NuiMarkets\LaravelSharedUtils\Http\Controllers\Traits\ManagesAttachments;
 use NuiMarkets\LaravelSharedUtils\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ManagesAttachmentsTest extends TestCase
@@ -349,7 +351,7 @@ class ManagesAttachmentsTest extends TestCase
     /**
      * @dataProvider mismatchedTenantIds
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('mismatchedTenantIds')]
+    #[DataProvider('mismatchedTenantIds')]
     public function test_authorize_refuses_tenant_ids_that_differ_as_strings(mixed $userTenant, mixed $entityTenant)
     {
         foreach ([[$userTenant, $entityTenant], [$entityTenant, $userTenant]] as [$u, $e]) {
@@ -417,7 +419,7 @@ class ManagesAttachmentsTest extends TestCase
     /**
      * @dataProvider blankOverriddenTenantIds
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('blankOverriddenTenantIds')]
+    #[DataProvider('blankOverriddenTenantIds')]
     public function test_authorize_refuses_overrides_that_return_blank_tenant_ids(mixed $tenantId)
     {
         $controller = new class($tenantId)
@@ -558,7 +560,7 @@ class ManagesAttachmentsTest extends TestCase
     }
 }
 
-class TestAuthUser implements \Illuminate\Contracts\Auth\Authenticatable
+class TestAuthUser implements Authenticatable
 {
     public $tenant_uuid;
 

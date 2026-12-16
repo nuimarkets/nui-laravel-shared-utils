@@ -3,6 +3,7 @@
 namespace NuiMarkets\LaravelSharedUtils\Tests\Unit\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
@@ -186,7 +187,7 @@ class IdempotencyMiddlewareTest extends TestCase
     public function test_no_content_response_without_content_type_is_cached_and_replayed(): void
     {
         $this->handle($this->request(headers: ['Idempotency-Key' => 'no-content-key']), function () {
-            return new \Illuminate\Http\Response('', 204);
+            return new Response('', 204);
         });
         $this->app->terminate();
 

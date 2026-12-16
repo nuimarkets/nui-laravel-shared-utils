@@ -2,6 +2,8 @@
 
 namespace NuiMarkets\LaravelSharedUtils\Logging;
 
+use Monolog\LogRecord;
+
 /**
  * Log Processor for PHP Source Location
  *
@@ -33,7 +35,7 @@ class SourceLocationProcessor
     /**
      * Process log record to add source location information.
      */
-    public function __invoke(\Monolog\LogRecord $record): \Monolog\LogRecord
+    public function __invoke(LogRecord $record): LogRecord
     {
         $extra = $record->extra;
 
